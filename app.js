@@ -61,7 +61,29 @@
     const suites = t.match(new RegExp("(?<!\\d)\\d{" + NB_CHIFFRES_NDA + "}(?!\\d)", "g")) || [];
     return suites.length === 1 ? suites[0] : null;
   }
-  function noterBrut(brut) { diag.brut = String(brut).slice(0, 40); }
+  // Contenu brut affiché tel quel, caractères invisibles rendus visibles (⟨GS⟩, ⟨0D⟩…).
+  function visible(t) {
+    return String(t).replace(/[\x00-\x1f\x7f]/g, (c) => c === "\x1d" ? "⟨GS⟩" : "⟨" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0") + "⟩");
+  }
+  function noterBrut(brut, format) {
+    const t = (format ? format + " " : "") + "« " + visible(brut) + " » (" + String(brut).length + " car.)";
+    if (!diag.codes.includes(t)) diag.codes = [t].concat(diag.codes).slice(0, 4);
+  }
+  // Photo / capture : tous les codes de l'image ; on garde celui qui contient le numéro de dossier.
+  async function traiterImage(fichier, etatPhoto) {
+    const codes = await window.LectureCode.lireCodesDansPhoto(fichier);
+    codes.forEach((c) => noterBrut(c.texte, c.format));
+    afficherDiag();
+    const bon = codes.find((c) => extraireNda(c.texte));
+    if (bon) { etatPhoto.hidden = true; lu(extraireNda(bon.texte)); return true; }
+    if (codes.length) {
+      etatPhoto.textContent = (codes.length > 1 ? codes.length + " codes lus (" : "Code lu (") +
+        codes.map((c) => "« " + visible(c.texte).slice(0, 30) + " »").join(", ") +
+        ") : aucun ne contient un numéro de dossier (" + FORMAT_NDA_TEXTE + "). Rescannez en visant le code du dossier, ou saisissez-le.";
+      return true;
+    }
+    return false;
+  }
   function messageRefus(t) {
     return "Code lu « " + String(t).trim().slice(0, 30) + " » : ce n'est pas un NDA (" + FORMAT_NDA_TEXTE +
       "). Rescannez en visant le code-barres du NDA, ou saisissez-le.";
@@ -84,8 +106,8 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v19";
-  const diag = { images: 0, natif: "?", erreur: "", debut: 0, brut: "" };
+  const VERSION = "v20";
+  const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [] };
   function afficherDiag() {
     const v = $("#video");
     const p = piste();
@@ -94,7 +116,7 @@
       " · vidéo " + (v.videoWidth || 0) + "×" + (v.videoHeight || 0) +
       " · lecteur natif : " + diag.natif +
       (reglages.focusMode ? " · mise au point : " + reglages.focusMode : "") +
-      (diag.brut ? " · dernier code lu : « " + diag.brut + " »" : "") +
+      (diag.codes.length ? " · codes lus : " + diag.codes.join(" | ") : "") +
       (diag.erreur ? " · erreur : " + diag.erreur : "");
   }
   function arreterScan() {
@@ -137,7 +159,7 @@
     if (!("BarcodeDetector" in window)) { detecteurNatif = false; diag.natif = "non"; return; }
     try {
       const dispo = await window.BarcodeDetector.getSupportedFormats();
-      const voulus = ["code_128", "code_39", "data_matrix", "qr_code", "ean_13", "itf"].filter((f) => dispo.includes(f));
+      const voulus = ["code_128", "code_39", "data_matrix", "qr_code", "ean_13", "itf", "codabar", "code_93", "ean_8", "pdf417", "aztec", "upc_a", "upc_e"].filter((f) => dispo.includes(f));
       detecteurNatif = voulus.length ? new window.BarcodeDetector({ formats: voulus }) : false;
     } catch (e) { detecteurNatif = false; }
     diag.natif = detecteurNatif ? "oui" : "non";
@@ -155,7 +177,7 @@
             detecteurNatif.detect(video),
             new Promise((_, ko) => setTimeout(() => ko(new Error("délai dépassé")), 700))
           ]);
-          codes.forEach((c) => noterBrut(c.rawValue));
+          codes.forEach((c) => noterBrut(c.rawValue, c.format));
           const bon = codes.find((c) => extraireNda(c.rawValue));
           if (bon) texte = extraireNda(bon.rawValue); else if (codes.length) ignore = codes[0].rawValue;
         } catch (e) { diag.erreur = "natif : " + (e.message || e.name); detecteurNatif = false; diag.natif = "en panne"; }
@@ -224,12 +246,9 @@
     etatPhoto.hidden = false;
     etatPhoto.textContent = "Lecture de l'image capturée…";
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
-    let texte = null;
-    try { texte = await window.LectureCode.lireCodeDansPhoto(blob); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
-    if (texte) { noterBrut(texte); afficherDiag(); }
-    if (texte && !extraireNda(texte)) etatPhoto.textContent = messageRefus(texte);
-    else if (texte) { etatPhoto.hidden = true; lu(extraireNda(texte)); }
-    else etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
+    let traite = false;
+    try { traite = await traiterImage(blob, etatPhoto); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
+    if (!traite) etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
   });
   $("#btn-scan").addEventListener("click", demarrerScan);
   $("#btn-objectif").addEventListener("click", () => {
@@ -258,13 +277,11 @@
     arreterScan();
     etatPhoto.hidden = false;
     etatPhoto.textContent = "Lecture de la photo…";
-    let texte = null;
-    try { texte = await window.LectureCode.lireCodeDansPhoto(f); }
+    let traite = false;
+    try { traite = await traiterImage(f, etatPhoto); }
     catch (err) { etatPhoto.textContent = "Impossible d'ouvrir la photo (" + (err && err.message ? err.message : "erreur") + ")."; }
     e.target.value = "";
-    if (texte) { noterBrut(texte); afficherDiag(); }
-    if (texte && !extraireNda(texte)) { etatPhoto.textContent = messageRefus(texte) + " Sur la photo, cadrez seulement ce code."; return; }
-    if (texte) { etatPhoto.hidden = true; lu(extraireNda(texte)); return; }
+    if (traite) return;
     if (etatPhoto.textContent === "Lecture de la photo…") {
       etatPhoto.textContent = "Code-barres non trouvé sur la photo. Reprenez-la de plus près, bien à plat et nette, ou saisissez le numéro.";
     }

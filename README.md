@@ -75,7 +75,8 @@ Trois façons de lire le numéro de dossier (NDA) :
 6 chiffres est refusé). Un code-barres contient une seule chaîne de caractères ; si elle contient
 le numéro de dossier parmi d'autres caractères (préfixe, plusieurs numéros), l'appli l'en extrait,
 à condition d'y trouver une seule suite de 9 chiffres. La ligne de diagnostic sous la caméra montre
-le dernier code lu, tel quel. Si le scan lit un autre code de l'étiquette (l'IPP), il est ignoré, un message l'indique et le
+les derniers codes lus, tels quels (format, contenu, nombre de caractères). Sur une **photo**,
+l'appli lit **tous** les codes-barres de l'étiquette et garde celui du numéro de dossier. Si le scan lit un autre code de l'étiquette (l'IPP), il est ignoré, un message l'indique et le
 scan continue : visez le bon code-barres. Une photo ou une saisie au mauvais format est refusée de
 même. Le format se règle dans `app.js` (constante `NB_CHIFFRES_NDA`).
 
