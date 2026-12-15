@@ -67,7 +67,6 @@ Trois façons de lire le numéro de dossier (NDA) :
 | Bouton | Quand l'utiliser |
 | --- | --- |
 | **Scanner le n° de dossier** | Cas normal : cadrez **en gros plan le numéro de dossier imprimé** dans le bandeau ; il est lu en continu et proposé quand la même lecture revient deux fois de suite. |
-| **Capturer** (apparaît pendant le scan) | Si le scan ne réagit pas : fige l'image de la caméra et la lit comme une photo. |
 | **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
 **Lecture du numéro de dossier** : le code-barres de l'étiquette ne contient que l'IPP, donc
@@ -260,7 +259,7 @@ depuis le CSV de l'Assurance Maladie (colonnes code et libellé uniquement).
 
 | Problème | Solution |
 | --- | --- |
-| Le numéro n'est pas lu | Gros plan sur la ligne « N° dossier », bien éclairée ; bouton **Capturer** ; sinon saisie manuelle. Vérifier la ligne de diagnostic sous le viseur (version, images analysées, erreur). |
+| Le numéro n'est pas lu | Gros plan sur la ligne « N° dossier », bien éclairée ; sinon saisie manuelle. Vérifier la ligne de diagnostic sous le viseur (version, images analysées, erreur). |
 | Image floue | Reculer un peu (le zoom compense), toucher l'image pour la mise au point. |
 | Ancienne version affichée | Fermer et rouvrir l'appli avec du réseau ; la ligne de diagnostic indique la version. |
 | « Caméra inaccessible » | Autoriser la caméra pour le site dans les réglages du navigateur. |

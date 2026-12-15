@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v26";
+  const VERSION = "v27";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -188,7 +188,6 @@
     enCours = false;
     document.body.classList.remove("scan-actif");
     const vis = document.querySelector(".viseur"); if (vis) vis.hidden = true;
-    const bc = document.getElementById("btn-capturer"); if (bc) bc.hidden = true;
     if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
     $("#video").srcObject = null;
   }
@@ -359,7 +358,6 @@
         diag.erreur = i ? "démarrage au " + (i + 1) + "e essai" : "";
         analyser();
         lireNumeroEnDirect(jeton);
-        $("#btn-capturer").hidden = false;
         return;
       } catch (err) {
         if (jeton !== jetonScan) return;
@@ -385,19 +383,6 @@
       if (p.state === "granted" && !ecrans.scan.hidden && !flux) demarrerScan();
     } catch (e) { /* navigateur sans cette information : appui sur Scanner */ }
   }
-  // Capturer : fige l'image de la caméra et la lit comme une photo.
-  $("#btn-capturer").addEventListener("click", async () => {
-    const v = $("#video");
-    if (!flux || !v.videoWidth) return;
-    const etatPhoto = $("#etat-photo");
-    etatPhoto.hidden = false;
-    etatPhoto.textContent = "Lecture de l'image capturée…";
-    const image = await photoHauteResolution(v);
-    const blob = image instanceof Blob ? image : await new Promise((ok) => image.toBlob(ok, "image/jpeg", 0.95));
-    let traite = false;
-    try { traite = await traiterImage(blob, etatPhoto); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
-    if (!traite) etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou saisissez le numéro.";
-  });
   $("#btn-scan").addEventListener("click", demarrerScan);
   // Toucher l'image : nouvelle mise au point (si le navigateur le permet).
   $(".viseur").addEventListener("click", async () => {
