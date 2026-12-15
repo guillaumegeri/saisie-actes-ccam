@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthèse des actes</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .page { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 18px; }
+    .page h1 { margin: 0; font-size: 24px; }
+    .bloc { background: var(--carte); border: 1px solid var(--filet); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .bloc h2 { margin: 0; font-size: 16px; }
+    .bilan { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bilan span { padding: 6px 10px; border-radius: 999px; background: #EEF4F8; font-size: 13px; font-weight: 600; }
+    .bilan .att { background: var(--alerte-fond); color: var(--alerte-texte); }
+    .tableau { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #EDF0F3; white-space: nowrap; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
+    tr.doublon td { background: #FFF8EE; }
+    td.verif { color: var(--alerte-texte); font-weight: 600; }
+    code { font-size: 12px; background: #EEF4F8; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Synthèse des actes</h1>
+    <p class="note">Tout se passe dans ce navigateur : les fichiers ne sont envoyés nulle part.</p>
+
+    <section class="bloc">
+      <h2>1. Exports des téléphones</h2>
+      <label class="note" for="f-saisies">Choisissez un ou plusieurs fichiers CSV exportés depuis l'appli (un par téléphone).</label>
+      <input id="f-saisies" type="file" accept=".csv,text/csv" multiple>
+    </section>
+
+    <section class="bloc">
+      <h2>2. Planning (facultatif)</h2>
+      <label class="note" for="f-planning">Fichier CSV avec 3 colonnes : <code>date;creneau;medecin</code>. Créneau = <code>jour</code> ou <code>nuit</code> ; la date d'une nuit est celle où la garde commence (20h). Date au format 2026-12-15 ou 15/12/2026.</label>
+      <input id="f-planning" type="file" accept=".csv,text/csv">
+    </section>
+
+    <section class="bloc">
+      <h2>3. Résultat</h2>
+      <div id="bilan" class="bilan"><span>Aucun fichier chargé</span></div>
+      <div class="tableau"><table id="table" hidden>
+        <thead><tr><th>NDA</th><th>Date</th><th>Créneau</th><th>Code CCAM</th><th>Acte</th><th>Exécutant</th><th>Contrôle</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div><button id="btn-export" class="btn btn-principal" disabled>Télécharger la synthèse (CSV)</button></div>
+    </section>
+    <p class="note"><a href="index.html">Retour à la saisie</a></p>
+  </div>
+  <script src="synthese.js"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+// Synthèse : fusion des exports CSV de plusieurs téléphones, repérage des doublons,
+// attribution de l'exécutant à partir d'un planning jour/nuit. Rien n'est envoyé sur le réseau.
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  let saisies = [];   // lignes fusionnées (une par code CCAM)
+  let planning = {};  // "AAAA-MM-JJ|jour" ou "|nuit" -> médecin
+
+  // ---------- Lecture CSV (séparateur ; ou , , guillemets doublés) ----------
+  function parseCsv(texte) {
+    texte = texte.replace(/^﻿/, "");
+    const premiere = texte.split(/\r?\n/, 1)[0];
+    const sep = (premiere.match(/;/g) || []).length >= (premiere.match(/,/g) || []).length ? ";" : ",";
+    const lignes = []; let ligne = []; let champ = ""; let guill = false;
+    for (let i = 0; i < texte.length; i++) {
+      const c = texte[i];
+      if (guill) {
+        if (c === '"' && texte[i + 1] === '"') { champ += '"'; i++; }
+        else if (c === '"') guill = false;
+        else champ += c;
+      } else if (c === '"') guill = true;
+      else if (c === sep) { ligne.push(champ); champ = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && texte[i + 1] === "\n") i++;
+        ligne.push(champ); champ = "";
+        if (ligne.some((x) => x.trim() !== "")) lignes.push(ligne);
+        ligne = [];
+      } else champ += c;
+    }
+    ligne.push(champ);
+    if (ligne.some((x) => x.trim() !== "")) lignes.push(ligne);
+    return lignes;
+  }
+  function enObjets(lignes) {
+    const entete = lignes[0].map((h) => h.trim().toLowerCase());
+    return lignes.slice(1).map((l) => Object.fromEntries(entete.map((h, i) => [h, (l[i] || "").trim()])));
+  }
+  function dateIso(v) {
+    v = (v || "").trim();
+    let m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return v;
+    m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    return "";
+  }
+  function veille(iso) {
+    const [a, m, j] = iso.split("-").map(Number);
+    const d = new Date(Date.UTC(a, m - 1, j - 1));
+    return d.toISOString().slice(0, 10);
+  }
+  function lireFichier(f) { return f.text(); }
+
+  // ---------- Exécutant ----------
+  // Jour : le médecin de jour de cette date.
+  // Nuit : la nuit commence à 20h. Un acte de nuit daté J peut appartenir à la garde
+  // commencée la veille (acte après minuit) ou à celle commencée le jour J (acte avant minuit).
+  function executant(s) {
+    if (!Object.keys(planning).length) return { nom: "", verif: false };
+    if (!s.nuit) {
+      const nom = planning[s.date + "|jour"];
+      return nom ? { nom, verif: false } : { nom: "absent du planning", verif: true };
+    }
+    const a = planning[veille(s.date) + "|nuit"];
+    const b = planning[s.date + "|nuit"];
+    if (a && b && a !== b) return { nom: a + " ou " + b, verif: true };
+    if (a || b) return { nom: a || b, verif: false };
+    return { nom: "absent du planning", verif: true };
+  }
+
+  // ---------- Affichage ----------
+  function rafraichir() {
+    const actives = saisies.filter((s) => !s.annule);
+    const compte = {};
+    actives.forEach((s) => { const k = s.nda + "|" + s.date + "|" + s.code; compte[k] = (compte[k] || 0) + 1; });
+    actives.sort((x, y) => x.nda.localeCompare(y.nda) || x.date.localeCompare(y.date) || (x.nuit - y.nuit) || x.code.localeCompare(y.code));
+    actives.forEach((s) => {
+      s.doublon = compte[s.nda + "|" + s.date + "|" + s.code] > 1;
+      const e = executant(s); s.executant = e.nom; s.verifExec = e.verif;
+    });
+
+    const nbDoublons = actives.filter((s) => s.doublon).length;
+    const nbVerif = actives.filter((s) => s.verifExec).length;
+    const nbAnnules = saisies.length - actives.length;
+    const bilan = $("#bilan");
+    bilan.replaceChildren();
+    const puce = (texte, att) => { const s = document.createElement("span"); s.textContent = texte; if (att) s.className = "att"; bilan.appendChild(s); };
+    puce(actives.length + " ligne" + (actives.length > 1 ? "s" : "") + " (une par code)");
+    puce(new Set(actives.map((s) => s.nda)).size + " séjour(s)");
+    if (nbAnnules) puce(nbAnnules + " annulée(s) écartée(s)");
+    if (nbDoublons) puce(nbDoublons + " doublon(s) à vérifier", true);
+    if (Object.keys(planning).length) puce(nbVerif ? nbVerif + " exécutant(s) à vérifier" : "Exécutants attribués", nbVerif > 0);
+    else puce("Pas de planning chargé");
+
+    const corps = $("#table tbody");
+    corps.replaceChildren();
+    actives.forEach((s) => {
+      const tr = document.createElement("tr");
+      if (s.doublon) tr.className = "doublon";
+      const controle = [s.doublon ? "Doublon ?" : "", s.verifExec ? "Exécutant à vérifier" : ""].filter(Boolean).join(" · ");
+      [s.nda, s.date.split("-").reverse().join("/"), s.nuit ? "Nuit" : "Jour", s.code, s.libelle, s.executant, controle].forEach((v, i) => {
+        const td = document.createElement("td");
+        td.textContent = v;
+        if ((i === 5 && s.verifExec) || (i === 6 && controle)) td.className = "verif";
+        tr.appendChild(td);
+      });
+      corps.appendChild(tr);
+    });
+    $("#table").hidden = actives.length === 0;
+    $("#btn-export").disabled = actives.length === 0;
+    window.__synthese = actives;
+  }
+
+  // ---------- Chargement ----------
+  $("#f-saisies").addEventListener("change", async (e) => {
+    const vus = new Set(saisies.map((s) => s.cle));
+    for (const f of e.target.files) {
+      const obj = enObjets(parseCsv(await lireFichier(f)));
+      obj.forEach((o) => {
+        if (!o.nda) return;
+        const s = {
+          nda: o.nda, date: dateIso(o.date), nuit: /^(oui|1|true)$/i.test(o.nuit_20h_8h || ""),
+          code: o.code_ccam || "", libelle: o.libelle || "", saisiLe: o.saisi_le || "",
+          annule: !!(o.annule_le || "").trim()
+        };
+        // Même ligne importée deux fois (même export chargé en double) : gardée une seule fois.
+        s.cle = [s.nda, s.date, s.nuit, s.code, s.libelle, s.saisiLe].join("|");
+        if (vus.has(s.cle)) return;
+        vus.add(s.cle); saisies.push(s);
+      });
+    }
+    rafraichir();
+  });
+  $("#f-planning").addEventListener("change", async (e) => {
+    planning = {};
+    const f = e.target.files[0];
+    if (f) {
+      enObjets(parseCsv(await lireFichier(f))).forEach((o) => {
+        const d = dateIso(o.date); const c = (o.creneau || "").toLowerCase();
+        if (d && (c === "jour" || c === "nuit") && o.medecin) planning[d + "|" + c] = o.medecin;
+      });
+    }
+    rafraichir();
+  });
+
+  // ---------- Export ----------
+  $("#btn-export").addEventListener("click", () => {
+    const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "executant", "controle"];
+    const lignes = (window.__synthese || []).map((s) => [
+      s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, s.executant,
+      [s.doublon ? "doublon ?" : "", s.verifExec ? "executant a verifier" : ""].filter(Boolean).join(" ; ")
+    ].map(champ).join(";"));
+    const csv = "﻿" + [entete.join(";")].concat(lignes).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "synthese-actes.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();

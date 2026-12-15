@@ -17,6 +17,21 @@ du téléphone (localStorage). Aucun nom de patient n'est saisi ni stocké.
 Un acte fait à 2h du matin prend la date du jour où il est réalisé, avec « nuit » coché.
 L'exécutant n'est pas saisi : il sera attribué plus tard à partir du planning des médecins.
 
+## Synthèse (`synthese.html`)
+
+Page à ouvrir sur un ordinateur, depuis le lien « Synthèse » de l'écran d'accueil :
+
+1. Charger les exports CSV de plusieurs téléphones : ils sont fusionnés, une ligne importée deux fois
+   n'est gardée qu'une fois, et les actes annulés sont écartés.
+2. Repérage des doublons : même NDA, même date, même code CCAM.
+3. Planning facultatif (`date;creneau;medecin`, créneau `jour` ou `nuit`, la date d'une nuit étant
+   celle où la garde commence à 20h) : l'exécutant est rempli automatiquement. Un acte de nuit daté J
+   peut relever de la garde commencée la veille (après minuit) ou le jour J (avant minuit) : si les deux
+   médecins diffèrent, la ligne est marquée « exécutant à vérifier ».
+4. Téléchargement de la synthèse en CSV.
+
+Tout est traité dans le navigateur : aucun fichier n'est envoyé.
+
 ## Liste des actes
 
 Les favoris sont dans `actes.js`. Un acte peut porter plusieurs codes CCAM (ex. compliance pulmonaire : GFQP001 + YYYY058) ; l'export CSV donne alors une ligne par code.
