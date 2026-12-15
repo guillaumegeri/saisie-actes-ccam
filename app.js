@@ -7,7 +7,7 @@
   const $ = (sel) => document.querySelector(sel);
   const ecrans = { scan: $("#ecran-scan"), actes: $("#ecran-actes"), recap: $("#ecran-recap") };
 
-  const etat = { nda: "", selection: new Set(), nuit: false };
+  const etat = { nda: "", selection: new Map(), nuit: false };
 
   // ---------- Stockage ----------
   function lire() {
@@ -50,7 +50,7 @@
     const propre = String(nda).trim();
     if (!propre) return;
     etat.nda = propre;
-    etat.selection = new Set();
+    etat.selection = new Map();
     etat.nuit = false;
     $("#date").value = aujourdHui();
     document.querySelectorAll(".nda-affiche").forEach((el) => { el.textContent = "NDA " + propre; });
@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v10";
+  const VERSION = "v11";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -229,6 +229,10 @@
   function dejaSaisis(date) {
     return new Set(saisiesSejour(etat.nda).filter((s) => s.date === date).map((s) => s.acteId));
   }
+  // La sélection est une liste d'actes en attente, chacun avec sa date et son créneau :
+  // on peut donc cocher la même échographie hier puis aujourd'hui avant d'enregistrer.
+  function cleSel(date, nuit, id) { return date + "|" + (nuit ? "N" : "J") + "|" + id; }
+  function dateCourte(d) { const [a, m, j] = d.split("-"); return j + "/" + m + "/" + a; }
   function afficherActes() {
     const date = $("#date").value || aujourdHui();
     const deja = dejaSaisis(date);
@@ -246,10 +250,11 @@
       const puces = document.createElement("div");
       puces.className = "puces";
       famille.actes.forEach((acte) => {
+        const cle = cleSel(date, etat.nuit, acte.id);
         const b = document.createElement("button");
         b.type = "button";
         b.className = "puce";
-        b.setAttribute("aria-pressed", String(etat.selection.has(acte.id)));
+        b.setAttribute("aria-pressed", String(etat.selection.has(cle)));
         b.textContent = acte.libelle;
         if (deja.has(acte.id)) {
           const t = document.createElement("span");
@@ -258,7 +263,8 @@
           b.appendChild(t);
         }
         b.addEventListener("click", () => {
-          if (etat.selection.has(acte.id)) etat.selection.delete(acte.id); else etat.selection.add(acte.id);
+          if (etat.selection.has(cle)) etat.selection.delete(cle);
+          else etat.selection.set(cle, { date: date, nuit: etat.nuit, acteId: acte.id });
           afficherActes();
         });
         puces.appendChild(b);
@@ -267,36 +273,68 @@
       liste.appendChild(bloc);
     });
 
-    const doublons = [...etat.selection].filter((id) => deja.has(id)).map((id) => actesParId[id].libelle);
+    // Actes en attente, toutes dates confondues
+    const attente = $("#selection-attente");
+    const items = [...etat.selection.entries()].sort((x, y) => x[0].localeCompare(y[0]));
+    attente.replaceChildren();
+    attente.hidden = items.length === 0;
+    if (items.length) {
+      const t = document.createElement("h2");
+      t.textContent = "À enregistrer";
+      attente.appendChild(t);
+      const ul = document.createElement("ul");
+      items.forEach(([cle, x]) => {
+        const li = document.createElement("li");
+        li.textContent = dateCourte(x.date) + (x.nuit ? " · nuit · " : " · ") + actesParId[x.acteId].libelle + " ";
+        const sup = document.createElement("button");
+        sup.type = "button";
+        sup.className = "lien";
+        sup.textContent = "retirer";
+        sup.addEventListener("click", () => { etat.selection.delete(cle); afficherActes(); });
+        li.appendChild(sup);
+        ul.appendChild(li);
+      });
+      attente.appendChild(ul);
+    }
+
+    // Doublons : même acte, même jour, déjà enregistré ou coché deux fois (jour + nuit)
+    const doublons = [];
+    const vus = new Set();
+    items.forEach(([, x]) => {
+      const k = x.date + "|" + x.acteId;
+      const lib = actesParId[x.acteId].libelle + " le " + dateCourte(x.date);
+      if ((dejaSaisis(x.date).has(x.acteId) || vus.has(k)) && !doublons.includes(lib)) doublons.push(lib);
+      vus.add(k);
+    });
     const alerte = $("#alerte-doublon");
     alerte.hidden = doublons.length === 0;
-    alerte.textContent = doublons.length ? "Doublon possible : " + doublons.join(", ") + (doublons.length > 1 ? " sont déjà saisis" : " est déjà saisi") + " ce jour pour ce séjour." : "";
+    alerte.textContent = doublons.length ? "Doublon possible (même acte, même jour) : " + doublons.join(", ") + "." : "";
 
     const k = etat.selection.size;
+    const nbDates = new Set(items.map(([, x]) => x.date)).size;
     const btn = $("#btn-enregistrer");
     btn.disabled = k === 0;
-    btn.textContent = k === 0 ? "Sélectionnez un ou plusieurs actes" : "Enregistrer " + k + (k > 1 ? " actes" : " acte") + (etat.nuit ? " · nuit" : "");
+    btn.textContent = k === 0 ? "Sélectionnez un ou plusieurs actes" : "Enregistrer " + k + (k > 1 ? " actes" : " acte") + (nbDates > 1 ? " sur " + nbDates + " jours" : "");
   }
   $("#date").addEventListener("change", afficherActes);
   $("#btn-nuit").addEventListener("click", () => { etat.nuit = !etat.nuit; afficherActes(); });
   $("#btn-enregistrer").addEventListener("click", () => {
-    const date = $("#date").value;
-    if (!date || etat.selection.size === 0) return;
+    if (etat.selection.size === 0) return;
     const saisies = lire();
     const maintenant = new Date().toISOString();
     const nouvelles = [];
-    etat.selection.forEach((id) => {
-      const a = actesParId[id];
+    etat.selection.forEach((x) => {
+      const a = actesParId[x.acteId];
       nouvelles.push({
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
-        nda: etat.nda, date: date, nuit: etat.nuit,
-        acteId: id, codes: (a.codes || []).slice(), libelle: a.libelle,
+        nda: etat.nda, date: x.date, nuit: x.nuit,
+        acteId: x.acteId, codes: (a.codes || []).slice(), libelle: a.libelle,
         saisiLe: maintenant, annuleLe: null, partageLe: null
       });
     });
     ecrire(saisies.concat(nouvelles));
     const k = etat.selection.size;
-    etat.selection = new Set();
+    etat.selection = new Map();
     const conf = $("#confirmation");
     conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
     conf.hidden = false;
@@ -440,23 +478,11 @@
   // Envoi par mail : l'adresse est demandée une seule fois, puis « Envoyer » ouvre directement la
   // messagerie avec destinataire, objet et saisies (en texte CSV dans le corps du mail : un lien
   // mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
-  const CLE_DEST = "ccam-destinataire";
-  function destinataire(changer) {
-    let adr = localStorage.getItem(CLE_DEST) || "";
-    if (!adr || changer) {
-      const saisie = prompt("Adresse mail de destination des saisies (MSSanté conseillée) :", adr);
-      if (saisie === null) return adr || null;
-      adr = saisie.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adr)) { alert("Adresse invalide."); return null; }
-      localStorage.setItem(CLE_DEST, adr);
-    }
-    majDestinataire();
-    return adr;
-  }
+  // Adresse imposée (pas de saisie par l'utilisateur).
+  const DESTINATAIRE = "adresse@exemple.fr";
   function majDestinataire() {
-    const adr = localStorage.getItem(CLE_DEST);
     const el = $("#destinataire");
-    if (el) el.textContent = adr ? "Envoi à " + adr : "Aucune adresse d'envoi définie";
+    if (el) el.textContent = "Envoi à " + DESTINATAIRE;
   }
   function texteMail(saisies) {
     const net = (v) => String(v == null ? "" : v).replace(/[;\r\n]/g, " ");
@@ -469,8 +495,7 @@
   function envoyer() {
     const n = nonPartagees();
     if (!n.length) return;
-    const adr = destinataire(false);
-    if (!adr) return;
+    const adr = DESTINATAIRE;
     const corps = texteMail(n);
     const objet = "Actes CCAM - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
     const lien = "mailto:" + adr + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
@@ -485,7 +510,6 @@
     partager(n, "actes-" + t + ".csv");
   }
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#changer-destinataire")) destinataire(true);
     if (e.target.closest("#envoyer-fichier")) envoyerFichier();
   });
   function majBoutonsEnvoi() {

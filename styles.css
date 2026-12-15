@@ -63,3 +63,9 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; bac
 .bouton-photo { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; }
 #btn-objectif { font-size: 15px; white-space: nowrap; }
 .viseur { height: 300px; }
+
+/* Actes en attente d'enregistrement (plusieurs dates possibles) */
+.attente { margin-top: 16px; padding: 10px 12px; border: 1px dashed #9aa5b1; border-radius: 10px; }
+.attente h2 { margin: 0 0 6px; font-size: 14px; }
+.attente ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.attente li { margin: 4px 0; }

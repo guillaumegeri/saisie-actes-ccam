@@ -69,10 +69,15 @@ Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unit�
 1. **Date** : aujourd'hui par défaut, modifiable.
 2. **20h – 8h** : à activer pour un acte de nuit. L'heure exacte n'est pas demandée.
    Un acte fait à 2h du matin prend la date du jour où il est réalisé, avec « nuit » activé.
-3. **Toucher tous les actes réalisés** (plusieurs à la fois), puis **Enregistrer n actes**.
+3. **Toucher tous les actes réalisés** à cette date (plusieurs à la fois).
+4. Si besoin, **changer de date** (ou de créneau) et cocher d'autres actes, y compris le même acte
+   (par exemple une échographie hier et une aujourd'hui). La liste « À enregistrer » sous les actes
+   reprend toutes les dates ; « retirer » enlève une ligne.
+5. **Enregistrer n actes** enregistre tout en une fois, chaque acte avec sa date et son créneau.
 
-Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour »
-et une alerte « Doublon possible » s'affiche avant l'enregistrement.
+Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour ».
+Une alerte « Doublon possible » s'affiche avant l'enregistrement si un acte en attente est déjà
+saisi ce jour-là, ou coché deux fois le même jour (jour et nuit).
 
 ### Écran 3 : récapitulatif du séjour
 
@@ -88,9 +93,9 @@ et une alerte « Doublon possible » s'affiche avant l'enregistrement.
 - **Enregistrer** garde les actes dans le téléphone, sans rien envoyer.
 - **Envoyer (n)** (accueil et récapitulatif) envoie **toutes** les saisies pas encore envoyées,
   tous patients confondus. On peut envoyer une fois en fin de garde.
-  - À la première utilisation, l'appli demande l'**adresse mail de destination** (mémorisée ;
-    « modifier » sous le bouton pour la changer).
-  - Ensuite, « Envoyer » ouvre directement la messagerie du téléphone avec le destinataire, l'objet
+  - L'**adresse de destination est imposée** dans l'appli (constante `DESTINATAIRE` dans `app.js`,
+    affichée sous le bouton) : l'utilisateur ne la saisit pas. Pour la changer, modifier cette ligne.
+  - « Envoyer » ouvre directement la messagerie du téléphone avec le destinataire, l'objet
     et les saisies **dans le corps du mail** (texte CSV) : il n'y a plus qu'à appuyer sur Envoyer.
     Un lien mail ne permet pas de joindre un fichier, d'où le texte dans le corps.
   - « envoyer en pièce jointe » (sous le bouton) ouvre le menu de partage du téléphone avec un
@@ -101,7 +106,7 @@ et une alerte « Doublon possible » s'affiche avant l'enregistrement.
   renvoyer en cas de problème).
 - Un acte **annulé après envoi** repasse « à envoyer » pour que l'annulation soit transmise.
 
-**Destinataire conseillé : une adresse de messagerie sécurisée de santé (MSSanté)**, plutôt qu'un
+**Destinataire conseillé à terme : une adresse de messagerie sécurisée de santé (MSSanté)**, plutôt qu'un
 mail ordinaire, puisque les fichiers contiennent des numéros de dossier.
 
 ---
