@@ -66,27 +66,22 @@ Trois façons de lire le numéro de dossier (NDA) :
 
 | Bouton | Quand l'utiliser |
 | --- | --- |
-| **📷 Photo de l'étiquette** (bouton principal) | Cas normal : ouvre l'appareil photo du téléphone (mise au point nette). Le numéro de dossier imprimé est lu sur la photo. |
-| **Scanner en direct** | Alternative : cadrez **en gros plan le numéro de dossier imprimé** dans le bandeau ; il est lu en continu et proposé quand la même lecture revient deux fois de suite. |
+| **Scanner le n° de dossier** | Cas normal : cadrez **en gros plan le numéro de dossier imprimé** dans le bandeau ; il est lu en continu et proposé quand la même lecture revient deux fois de suite. |
 | **Capturer** (apparaît pendant le scan) | Si le scan ne réagit pas : fige l'image de la caméra et la lit comme une photo. |
 | **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
-**Numéro de dossier imprimé (lecture du texte)** : le code-barres de l'étiquette ne contient que
-l'IPP. Quand l'appli voit ce code (scan, Capturer ou photo), elle lit le **texte imprimé** de
-l'étiquette (« N° dossier : … ») et en extrait le numéro à 9 chiffres. Le numéro lu n'est **jamais
-validé seul** : il s'affiche dans le champ NDA, encadré, à vérifier (et corriger si besoin) avant de
-toucher **Valider**. La lecture se fait dans le téléphone, hors ligne, avec Tesseract.js
-(`vendor/tesseract`, licence Apache 2.0) ; le module (environ 5 Mo) n'est téléchargé qu'à la
-première lecture, puis gardé par le navigateur. Rien n'est envoyé à l'extérieur.
+**Lecture du numéro de dossier** : le code-barres de l'étiquette ne contient que l'IPP, donc
+l'appli lit le **texte imprimé**. Cadrez en gros plan la ligne « N° dossier » dans le bandeau du
+viseur : le texte est lu en continu, et le numéro à **9 chiffres** est proposé quand la même lecture
+revient deux fois de suite. Il n'est **jamais validé seul** : il s'affiche dans le champ NDA,
+encadré, à vérifier (et corriger si besoin) avant de toucher **Valider**. Si un code-barres contient
+directement un numéro à 9 chiffres, il est accepté aussi ; l'IPP (6 chiffres) est toujours refusé,
+comme toute saisie manuelle qui n'a pas 9 chiffres. Le format se règle dans `app.js` (constante
+`NB_CHIFFRES_NDA`). La ligne de diagnostic sous la caméra montre ce qui a été lu.
 
-**Sécurité sur le numéro** : seul le **numéro de dossier à 9 chiffres** est accepté (l'IPP à
-6 chiffres est refusé). Un code-barres contient une seule chaîne de caractères ; si elle contient
-le numéro de dossier parmi d'autres caractères (préfixe, plusieurs numéros), l'appli l'en extrait,
-à condition d'y trouver une seule suite de 9 chiffres. La ligne de diagnostic sous la caméra montre
-les derniers codes lus, tels quels (format, contenu, nombre de caractères). Sur une **photo**,
-l'appli lit **tous** les codes-barres de l'étiquette et garde celui du numéro de dossier. Si le scan lit un autre code de l'étiquette (l'IPP), il est ignoré, un message l'indique et le
-scan continue : visez le bon code-barres. Une photo ou une saisie au mauvais format est refusée de
-même. Le format se règle dans `app.js` (constante `NB_CHIFFRES_NDA`).
+La lecture se fait dans le téléphone, hors ligne, avec Tesseract.js (`vendor/tesseract`, licence
+Apache 2.0) ; le module (environ 5 Mo) n'est téléchargé qu'à la première lecture, puis gardé par le
+navigateur. Rien n'est envoyé à l'extérieur, aucune image n'est conservée.
 
 Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unité, le NDA suffit.
 
@@ -252,8 +247,7 @@ depuis le CSV de l'Assurance Maladie (colonnes code et libellé uniquement).
 - **Stockage local** : les saisies restent dans le téléphone (stockage du navigateur) jusqu'à
   l'envoi, puis sont effacées 7 jours après. Aucun serveur ne reçoit de données : GitHub sert
   uniquement les fichiers de l'appli.
-- **Photos** : la photo de l'étiquette sert seulement à lire le code ; elle n'est pas conservée
-  par l'appli (elle peut rester dans la galerie si elle a été prise avec l'appareil photo).
+- **Images** : l'image de la caméra sert seulement à lire le numéro ; elle n'est pas conservée.
 - **Envoi** : par le menu de partage du téléphone ; privilégier **MSSanté**.
 - **Synthèse** : calculée dans le navigateur, rien n'est envoyé.
 - Un NDA reste une **donnée de santé pseudonymisée** au sens du RGPD. Avant tout usage avec de
@@ -266,14 +260,14 @@ depuis le CSV de l'Assurance Maladie (colonnes code et libellé uniquement).
 
 | Problème | Solution |
 | --- | --- |
-| Le scan ne réagit pas | Bouton **Capturer**, ou **Prendre une photo de l'étiquette**. Vérifier la ligne de diagnostic sous le viseur (version, images analysées, erreur). |
-| Image floue | Reculer à 15–20 cm, toucher l'image ; essayer **⟲ Objectif** s'il apparaît. |
+| Le numéro n'est pas lu | Gros plan sur la ligne « N° dossier », bien éclairée ; bouton **Capturer** ; sinon saisie manuelle. Vérifier la ligne de diagnostic sous le viseur (version, images analysées, erreur). |
+| Image floue | Reculer un peu (le zoom compense), toucher l'image pour la mise au point. |
 | Ancienne version affichée | Fermer et rouvrir l'appli avec du réseau ; la ligne de diagnostic indique la version. |
 | « Caméra inaccessible » | Autoriser la caméra pour le site dans les réglages du navigateur. |
 | Rien à envoyer | « Tout est envoyé » : les saisies sont déjà parties. |
 | Changement de téléphone | Envoyer d'abord les saisies : elles ne passent pas d'un téléphone à l'autre. |
 
-Le scan en direct est moins fiable sur **Samsung Internet** que sur **Chrome** ; la photo fonctionne sur les deux.
+Testé sur Samsung Internet ; Chrome fonctionne aussi.
 
 ---
 

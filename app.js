@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v25";
+  const VERSION = "v26";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -223,7 +223,6 @@
         if (principal >= 0 && cameras[principal].deviceId !== actuel) { indexCamera = principal; basculerPrincipal = true; }
       }
     } catch (e) { cameras = []; }
-    $("#btn-objectif").hidden = cameras.length < 2;
   }
   async function preparerNatif() {
     if (detecteurNatif !== null) return;
@@ -397,14 +396,9 @@
     const blob = image instanceof Blob ? image : await new Promise((ok) => image.toBlob(ok, "image/jpeg", 0.95));
     let traite = false;
     try { traite = await traiterImage(blob, etatPhoto); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
-    if (!traite) etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
+    if (!traite) etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou saisissez le numéro.";
   });
   $("#btn-scan").addEventListener("click", demarrerScan);
-  $("#btn-objectif").addEventListener("click", () => {
-    if (!cameras.length) return;
-    indexCamera = (indexCamera + 1) % cameras.length;
-    demarrerScan();
-  });
   // Toucher l'image : nouvelle mise au point (si le navigateur le permet).
   $(".viseur").addEventListener("click", async () => {
     const p = piste();
@@ -418,23 +412,6 @@
     }
   });
 
-  // Secours : photo prise avec l'appareil photo du téléphone, puis lecture du code dans l'image.
-  $("#photo").addEventListener("change", async (e) => {
-    const f = e.target.files && e.target.files[0];
-    const etatPhoto = $("#etat-photo");
-    if (!f) return;
-    arreterScan();
-    etatPhoto.hidden = false;
-    etatPhoto.textContent = "Lecture de la photo…";
-    let traite = false;
-    try { traite = await traiterImage(f, etatPhoto); }
-    catch (err) { etatPhoto.textContent = "Impossible d'ouvrir la photo (" + (err && err.message ? err.message : "erreur") + ")."; }
-    e.target.value = "";
-    if (traite) return;
-    if (etatPhoto.textContent === "Lecture de la photo…") {
-      etatPhoto.textContent = "Code-barres non trouvé sur la photo. Reprenez-la de plus près, bien à plat et nette, ou saisissez le numéro.";
-    }
-  });
   $("#form-nda").addEventListener("submit", (e) => {
     e.preventDefault();
     $("#form-nda").classList.remove("a-verifier");

@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -18,21 +18,16 @@
       <button class="lien" type="button" id="ouvrir-params">⚙ Paramètres</button>
     </header>
     <main class="contenu">
-      <label class="btn btn-principal bouton-photo bouton-photo-principal">📷 Photo de l'étiquette
-        <input id="photo" type="file" accept="image/*" capture="environment" class="visuellement-cache">
-      </label>
-      <p class="note">Prenez l'étiquette entière, bien à plat et nette : le numéro de dossier est lu sur la photo.</p>
       <p id="etat-photo" class="alerte" role="status" hidden></p>
       <div class="viseur" hidden>
         <video id="video" playsinline muted autoplay></video>
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Cadrez le numéro de dossier dans le bandeau</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v25</p>
+      <p id="diag" class="note" style="font-size: 11px">v26</p>
       <div class="ligne-champ">
-        <button id="btn-scan" class="btn btn-secondaire" style="flex: 1">Scanner en direct</button>
+        <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner le n° de dossier</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
-        <button id="btn-objectif" class="btn btn-secondaire" type="button" hidden aria-label="Changer d'objectif">⟲ Objectif</button>
       </div>
       <form id="form-nda" class="ligne">
         <label for="nda" class="etiquette">Ou saisir le numéro de dossier</label>
@@ -120,10 +115,10 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=25"></script>
-  <script src="actes.js?v=25"></script>
-  <script src="ocr.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="lecture.js?v=26"></script>
+  <script src="actes.js?v=26"></script>
+  <script src="ocr.js?v=26"></script>
+  <script src="app.js?v=26"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>
