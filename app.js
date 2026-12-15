@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v15";
+  const VERSION = "v16";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -79,6 +79,7 @@
   function arreterScan() {
     if (boucle) { clearTimeout(boucle); boucle = null; }
     enCours = false;
+    document.body.classList.remove("scan-actif");
     const bc = document.getElementById("btn-capturer"); if (bc) bc.hidden = true;
     if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
     $("#video").srcObject = null;
@@ -147,6 +148,8 @@
   async function demarrerScan() {
     const info = $("#scan-info");
     arreterScan();
+    document.body.classList.add("scan-actif");
+    $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
     info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
     const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
     if (indexCamera >= 0 && cameras[indexCamera]) video.deviceId = { exact: cameras[indexCamera].deviceId };

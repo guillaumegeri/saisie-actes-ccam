@@ -55,8 +55,9 @@ Au premier scan, le téléphone demande l'autorisation d'utiliser la caméra : a
 
 **Paramètres** : à la première ouverture, l'appli demande les **initiales** de l'utilisateur
 (liste GG, PE, LNG, DL, MB, JCD, OB) et l'**adresse mail d'envoi**. Les deux sont mémorisés sur le
-téléphone et se changent ensuite avec « ⚙ Paramètres » en haut de l'écran d'accueil (rappelés
-sous le titre). Les initiales sont inscrites dans chaque saisie, dans l'objet du mail
+téléphone et se changent ensuite avec « ⚙ Paramètres » en haut de l'écran d'accueil.
+Pour garder l'accueil léger, l'export CSV, le lien vers la Synthèse et la note de confidentialité
+sont aussi dans Paramètres. Les initiales sont inscrites dans chaque saisie, dans l'objet du mail
 (« Actes CCAM - LNG - … ») et dans le nom du fichier. Sans initiales ou sans adresse, l'appli
 ouvre les Paramètres au lieu d'enregistrer ou d'envoyer ; les actes cochés restent sélectionnés.
 La liste des initiales se modifie dans `app.js` (constante `UTILISATEURS`).

@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -18,13 +18,12 @@
       <button class="lien" type="button" id="ouvrir-params">⚙ Paramètres</button>
     </header>
     <main class="contenu">
-      <p id="resume-params" class="note"></p>
       <div class="viseur">
         <video id="video" playsinline muted></video>
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v15</p>
+      <p id="diag" class="note" style="font-size: 11px">v16</p>
       <div class="ligne-champ">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
@@ -45,8 +44,6 @@
       </form>
       <button class="btn btn-secondaire btn-envoyer" type="button" disabled>Tout est envoyé</button>
       <p class="note"><button id="envoyer-fichier" class="lien" type="button" style="margin-left:0">envoyer en pièce jointe</button></p>
-      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés sont effacés du téléphone 7 jours après l'envoi.</p>
-      <p class="note"><button id="btn-export" class="lien" type="button">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse</a></p>
     </main>
   </section>
 
@@ -66,6 +63,9 @@
         <p id="params-erreur" class="alerte" role="alert" hidden></p>
         <button class="btn btn-principal" type="submit">Enregistrer</button>
       </form>
+      <h2 class="titre-params">Autres outils</h2>
+      <p class="note"><button id="btn-export" class="lien" type="button" style="margin-left:0;padding-left:0">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse (sur ordinateur)</a></p>
+      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés sont effacés du téléphone 7 jours après l'envoi.</p>
     </main>
   </section>
 
@@ -121,9 +121,9 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=15"></script>
-  <script src="actes.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="lecture.js?v=16"></script>
+  <script src="actes.js?v=16"></script>
+  <script src="app.js?v=16"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>
