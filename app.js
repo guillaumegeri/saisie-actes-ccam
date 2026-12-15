@@ -141,38 +141,21 @@
   });
 
   // Secours : photo prise avec l'appareil photo du téléphone, puis lecture du code dans l'image.
-  function reduire(fichier, max) {
-    return new Promise((ok, ko) => {
-      const img = new Image();
-      img.onload = () => {
-        const r = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement("canvas");
-        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(img.src);
-        ok(c.toDataURL("image/jpeg", 0.92));
-      };
-      img.onerror = ko;
-      img.src = URL.createObjectURL(fichier);
-    });
-  }
   $("#photo").addEventListener("change", async (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    if (!f || !window.ZXing) return;
-    const info = $("#scan-info");
+    const f = e.target.files && e.target.files[0];
+    const etatPhoto = $("#etat-photo");
+    if (!f) return;
     arreterScan();
-    info.textContent = "Lecture de la photo…";
-    const l = nouveauLecteur();
-    // Plusieurs tailles : un code fin se lit mieux en grand, une photo floue parfois mieux en petit.
-    for (const taille of [2000, 1200, 800]) {
-      try {
-        const url = await reduire(f, taille);
-        const r = await l.decodeFromImageUrl(url);
-        if (r) { lu(r.getText()); return; }
-      } catch (err) { /* essai suivant */ }
+    etatPhoto.hidden = false;
+    etatPhoto.textContent = "Lecture de la photo…";
+    let texte = null;
+    try { texte = await window.LectureCode.lireCodeDansPhoto(f); }
+    catch (err) { etatPhoto.textContent = "Impossible d'ouvrir la photo (" + (err && err.message ? err.message : "erreur") + ")."; }
+    e.target.value = "";
+    if (texte) { etatPhoto.hidden = true; lu(texte); return; }
+    if (etatPhoto.textContent === "Lecture de la photo…") {
+      etatPhoto.textContent = "Code-barres non trouvé sur la photo. Reprenez-la de plus près, bien à plat et nette, ou saisissez le numéro.";
     }
-    info.textContent = "Code-barres non lu sur la photo. Recadrez de plus près, à plat, ou saisissez le numéro.";
   });
   $("#form-nda").addEventListener("submit", (e) => {
     e.preventDefault();
