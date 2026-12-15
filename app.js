@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v29";
+  const VERSION = "v30";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -455,7 +455,8 @@
   // ccam.txt (code<TAB>libellé, ~140 Ko compressé) n'est chargé qu'au premier usage de la recherche,
   // puis gardé hors ligne par le service worker : l'ouverture de l'appli n'est pas ralentie.
   let catalogue = null, chargement = null;
-  const sansAccent = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const sansAccent = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[’‘]/g, "'");
   function chargerCatalogue() {
     if (catalogue) return Promise.resolve(catalogue);
     if (!chargement) {

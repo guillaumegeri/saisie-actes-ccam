@@ -8,7 +8,7 @@
   // Libellés officiels du catalogue CCAM (ccam.txt : code<TAB>libellé), pour chaque code exporté,
   // y compris ceux des favoris (qui gardent leur nom court dans la colonne libelle).
   let catalogue = null;
-  fetch("ccam.txt").then((r) => r.ok ? r.text() : "").then((t) => {
+  fetch("ccam.txt?v=30").then((r) => r.ok ? r.text() : "").then((t) => {
     catalogue = new Map();
     t.split("\n").forEach((l) => { const i = l.indexOf("\t"); if (i > 0) catalogue.set(l.slice(0, i), l.slice(i + 1)); });
     rafraichir();

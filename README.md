@@ -96,7 +96,7 @@ Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unit�
 5. **Enregistrer n actes** enregistre tout en une fois, chaque acte avec sa date et son créneau.
 
 **Acte hors favoris** : le champ « Autre acte : catalogue CCAM », sous les favoris, cherche dans
-le catalogue CCAM complet (8 310 actes) par code (`GGJB001`) ou par mots, accents facultatifs
+le catalogue CCAM complet (version 85 applicable au 15/12/2026, 8 269 actes) par code (`GGJB001`) ou par mots, accents facultatifs
 (`drainage pleural`). Un résultat se coche comme un favori. Le catalogue (environ 140 Ko
 transférés) n'est téléchargé qu'à la première recherche, puis gardé dans le téléphone : la
 recherche fonctionne ensuite hors connexion et l'ouverture de l'appli n'est pas ralentie.
@@ -241,7 +241,8 @@ La mise à jour arrive sur les téléphones à la prochaine ouverture avec du r�
 
 Le catalogue complet utilisé par la recherche est [`ccam.txt`](ccam.txt) : une ligne par acte,
 `CODE<tabulation>libellé`, en UTF-8. Pour une nouvelle version de la CCAM, régénérer ce fichier
-depuis le CSV de l'Assurance Maladie (colonnes code et libellé uniquement).
+depuis le fichier de l'Assurance Maladie (ccam-vNN.xls : colonnes Code et Texte, une ligne par
+code, première activité).
 
 ---
 
