@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v16";
+  const VERSION = "v17";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -145,9 +145,14 @@
     if (texte) { lu(texte); return; }
     if (flux) boucle = setTimeout(analyser, 150);
   }
+  // Chaque démarrage reçoit un numéro : si un autre démarrage (double appui, changement
+  // d'objectif) arrive pendant l'ouverture de la caméra, l'ancien s'efface sans erreur.
+  let jetonScan = 0;
   async function demarrerScan() {
     const info = $("#scan-info");
+    const jeton = ++jetonScan;
     arreterScan();
+    diag.erreur = "";
     document.body.classList.add("scan-actif");
     $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
     info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
@@ -155,16 +160,24 @@
     if (indexCamera >= 0 && cameras[indexCamera]) video.deviceId = { exact: cameras[indexCamera].deviceId };
     else video.facingMode = { ideal: "environment" };
     try {
-      flux = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+      const nouveau = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+      if (jeton !== jetonScan) { nouveau.getTracks().forEach((t) => t.stop()); return; }
+      flux = nouveau;
       const v = $("#video");
       v.srcObject = flux;
-      await v.play();
+      try { await v.play(); } catch (e) {
+        // « play() interrompu par un nouveau chargement » (AbortError) : sans gravité, la vidéo
+        // démarre quand même (autoplay). Seules les autres erreurs arrêtent le scan.
+        if (e.name !== "AbortError") throw e;
+      }
+      if (jeton !== jetonScan) return;
       await reglerCamera();
       await listerCameras();
       await preparerNatif();
       analyser();
       $("#btn-capturer").hidden = false;
     } catch (err) {
+      if (jeton !== jetonScan) return;
       diag.erreur = err.message || err.name || String(err);
       afficherDiag();
       info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Utilisez la photo ou saisissez le numéro.";
