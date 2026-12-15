@@ -84,7 +84,7 @@
       const tr = document.createElement("tr");
       if (s.doublon) tr.className = "doublon";
       const controle = [s.doublon ? "Doublon ?" : "", s.verifExec ? "Exécutant à vérifier" : ""].filter(Boolean).join(" · ");
-      [s.nda, s.date.split("-").reverse().join("/"), s.nuit ? "Nuit" : "Jour", s.code, s.libelle, s.executant, controle].forEach((v, i) => {
+      [s.nda, s.date.split("-").reverse().join("/"), s.nuit ? "Nuit" : "Jour", s.code, s.libelle, s.executant, controle, s.saisiPar].forEach((v, i) => {
         const td = document.createElement("td");
         td.textContent = v;
         if ((i === 5 && s.verifExec) || (i === 6 && controle)) td.className = "verif";
@@ -105,7 +105,7 @@
         const s = {
           nda: o.nda, date: dateIso(o.date), nuit: /^(oui|1|true)$/i.test(o.nuit_20h_8h || ""),
           code: o.code_ccam || "", libelle: o.libelle || "", saisiLe: o.saisi_le || "",
-          annule: !!(o.annule_le || "").trim()
+          annule: !!(o.annule_le || "").trim(), saisiPar: (o.saisi_par || "").toUpperCase()
         };
         // Même ligne importée deux fois (même export chargé en double) : gardée une seule fois.
         s.cle = [s.nda, s.date, s.nuit, s.code, s.libelle, s.saisiLe].join("|");
@@ -123,7 +123,7 @@
   });
   // Texte de mails collé : on garde les lignes de données (7 champs séparés par ;),
   // en ignorant les en-têtes, signatures et citations ("> ").
-  const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le"];
+  const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par"];
   $("#btn-coller").addEventListener("click", () => {
     const objets = [];
     $("#texte-mails").value.split(/\r?\n/).forEach((l) => {
@@ -151,10 +151,11 @@
   // ---------- Export ----------
   $("#btn-export").addEventListener("click", () => {
     const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "executant", "controle"];
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "executant", "controle", "saisi_par"];
     const lignes = (window.__synthese || []).map((s) => [
       s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, s.executant,
-      [s.doublon ? "doublon ?" : "", s.verifExec ? "executant a verifier" : ""].filter(Boolean).join(" ; ")
+      [s.doublon ? "doublon ?" : "", s.verifExec ? "executant a verifier" : ""].filter(Boolean).join(" ; "),
+      s.saisiPar
     ].map(champ).join(";"));
     const csv = "﻿" + [entete.join(";")].concat(lignes).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

@@ -53,6 +53,12 @@ Au premier scan, le téléphone demande l'autorisation d'utiliser la caméra : a
 
 ### Écran 1 : identifier le patient
 
+**Utilisateur** (en haut) : chaque médecin choisit ses initiales une fois sur son téléphone
+(GG, PE, LNG, DL, MB, JCD, OB). Elles sont mémorisées et inscrites dans chaque saisie, dans l'objet
+du mail (« Actes CCAM - LNG - … ») et dans le nom du fichier. Sans initiales, l'appli refuse
+d'enregistrer ou d'envoyer et affiche la liste sur place. La liste se modifie dans `app.js`
+(constante `UTILISATEURS`).
+
 Trois façons de lire le numéro de dossier (NDA) :
 
 | Bouton | Quand l'utiliser |
@@ -167,10 +173,11 @@ Fichiers **CSV**, séparateur `;`, encodage UTF-8 (s'ouvrent directement dans Ex
 | `libelle` | Libellé de l'acte |
 | `saisi_le` | Date et heure d'enregistrement (traçabilité) |
 | `annule_le` | Date et heure d'annulation, vide sinon |
+| `saisi_par` | Initiales de l'utilisateur du téléphone |
 
 ```
-"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";""
-"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";""
+"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG"
+"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG"
 ```
 
 ### Synthèse
@@ -182,9 +189,10 @@ Sans les actes annulés, triée par NDA, date, puis jour avant nuit.
 | `nda`, `date`, `nuit_20h_8h`, `code_ccam`, `libelle` | Comme ci-dessus |
 | `executant` | Médecin du planning (vide sans planning) |
 | `controle` | `doublon ?` et/ou `executant a verifier` |
+| `saisi_par` | Initiales de l'utilisateur qui a saisi l'acte |
 
 ```
-"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Dr A";""
+"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Dr A";"";"GG"
 ```
 
 ---

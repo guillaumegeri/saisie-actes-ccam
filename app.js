@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v13";
+  const VERSION = "v14";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -388,7 +388,7 @@
   $("#date").addEventListener("change", afficherActes);
   $("#btn-nuit").addEventListener("click", () => { etat.nuit = !etat.nuit; afficherActes(); });
   $("#btn-enregistrer").addEventListener("click", () => {
-    if (etat.selection.size === 0) return;
+    if (etat.selection.size === 0 || !exigerUtilisateur()) return;
     const saisies = lire();
     const maintenant = new Date().toISOString();
     const nouvelles = [];
@@ -398,7 +398,7 @@
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
         nda: etat.nda, date: x.date, nuit: x.nuit,
         acteId: x.acteId, codes: (a.codes || []).slice(), libelle: a.libelle,
-        saisiLe: maintenant, annuleLe: null, partageLe: null
+        saisiLe: maintenant, annuleLe: null, partageLe: null, saisiPar: utilisateur()
       });
     });
     ecrire(saisies.concat(nouvelles));
@@ -499,14 +499,14 @@
 
   // ---------- Export CSV ----------
   function csvDe(saisies) {
-    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le"];
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par"];
     const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
     const lignes = saisies
       .slice()
       .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
       // Une ligne par code CCAM : un acte à deux codes donne deux lignes.
       .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
-        [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || ""].map(champ).join(";")));
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur()].map(champ).join(";")));
     return "\uFEFF" + [entete.join(";")].concat(lignes).join("\r\n");
   }
   function telecharger(csv, nomFichier) {
@@ -549,6 +549,33 @@
   // mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
   // Adresse imposée (pas de saisie par l'utilisateur).
   const DESTINATAIRE = "adresse@exemple.fr";
+  // Utilisateur du téléphone : initiales choisies une fois dans la liste, inscrites dans chaque
+  // saisie, l'objet du mail et les fichiers (colonne saisi_par).
+  const UTILISATEURS = ["GG", "PE", "LNG", "DL", "MB", "JCD", "OB"];
+  const CLE_UTIL = "ccam-utilisateur";
+  function utilisateur() { const u = localStorage.getItem(CLE_UTIL) || ""; return UTILISATEURS.includes(u) ? u : ""; }
+  // Sans initiales, rien n'est enregistré ni envoyé : le choix s'affiche sur place (la sélection
+  // d'actes en cours est conservée).
+  function exigerUtilisateur() {
+    if (utilisateur()) return true;
+    const ici = ecrans.actes.hidden ? $("#utilisateur") : $("#utilisateur-actes");
+    $("#ligne-util-actes").hidden = ecrans.actes.hidden;
+    alert("Choisissez d'abord vos initiales dans la liste « Utilisateur ».");
+    ici.focus();
+    return false;
+  }
+  (function initUtilisateur() {
+    const sels = document.querySelectorAll(".choix-utilisateur");
+    sels.forEach((sel) => {
+      UTILISATEURS.forEach((u) => { const o = document.createElement("option"); o.value = u; o.textContent = u; sel.appendChild(o); });
+      sel.value = utilisateur();
+      sel.addEventListener("change", () => {
+        localStorage.setItem(CLE_UTIL, sel.value);
+        sels.forEach((x) => { x.value = sel.value; });
+        if (utilisateur()) $("#ligne-util-actes").hidden = true;
+      });
+    });
+  })();
   function majDestinataire() {
     const el = $("#destinataire");
     if (el) el.textContent = "Envoi à " + DESTINATAIRE;
@@ -558,15 +585,15 @@
     const lignes = saisies.slice()
       .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
       .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
-        [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || ""].join(";")));
-    return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le"].concat(lignes).join("\r\n");
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur()].join(";")));
+    return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le;saisi_par"].concat(lignes).join("\r\n");
   }
   function envoyer() {
     const n = nonPartagees();
-    if (!n.length) return;
+    if (!n.length || !exigerUtilisateur()) return;
     const adr = DESTINATAIRE;
     const corps = texteMail(n);
-    const objet = "Actes CCAM - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
+    const objet = "Actes CCAM - " + utilisateur() + " - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
     const lien = "mailto:" + adr + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
     if (lien.length > 30000) { envoyerFichier(); return; } // très gros envoi : pièce jointe
     marquerPartagees(new Set(n.map((x) => x.id)));
@@ -574,9 +601,9 @@
   }
   function envoyerFichier() {
     const n = nonPartagees();
-    if (!n.length) return;
+    if (!n.length || !exigerUtilisateur()) return;
     const t = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
-    partager(n, "actes-" + t + ".csv");
+    partager(n, "actes-" + (utilisateur() || "anonyme") + "-" + t + ".csv");
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("#envoyer-fichier")) envoyerFichier();

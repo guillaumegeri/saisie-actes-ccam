@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -17,12 +17,15 @@
       <h1>Saisie des actes</h1>
     </header>
     <main class="contenu">
+      <label class="ligne-utilisateur">Utilisateur
+        <select id="utilisateur" class="choix-utilisateur"><option value="">— choisir ses initiales —</option></select>
+      </label>
       <div class="viseur">
         <video id="video" playsinline muted></video>
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v13</p>
+      <p id="diag" class="note" style="font-size: 11px">v14</p>
       <div class="ligne-champ">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
@@ -77,6 +80,9 @@
       <div id="selection-attente" class="attente" hidden></div>
     </main>
     <footer class="pied">
+      <label id="ligne-util-actes" class="ligne-utilisateur" hidden>Utilisateur
+        <select id="utilisateur-actes" class="choix-utilisateur"><option value="">— choisir ses initiales —</option></select>
+      </label>
       <div id="alerte-doublon" class="alerte" role="alert" hidden></div>
       <button id="btn-enregistrer" class="btn btn-principal" disabled>Sélectionnez un ou plusieurs actes</button>
     </footer>
@@ -100,9 +106,9 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=13"></script>
-  <script src="actes.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="lecture.js?v=14"></script>
+  <script src="actes.js?v=14"></script>
+  <script src="app.js?v=14"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>
