@@ -134,13 +134,13 @@
   }
 
   // Photo : tous les codes trouvés [{ texte, format }], sans doublon.
-  async function lireCodesDansPhoto(fichier) {
+  async function lireCodesDansPhoto(fichier, tailles) {
     const Z = racine.ZXing;
     const source = await ouvrirImage(fichier);
     const L = source.width, H = source.height;
     if (!toile) { toile = document.createElement("canvas"); ctx = toile.getContext("2d", { willReadFrequently: true }); }
     const tous = [];
-    for (const max of [1600, 2400, 1000]) {
+    for (const max of (tailles || [1600])) {
       const k = Math.min(1, max / Math.max(L, H));
       toile.width = Math.max(1, Math.round(L * k)); toile.height = Math.max(1, Math.round(H * k));
       ctx.drawImage(source, 0, 0, L, H, 0, 0, toile.width, toile.height);

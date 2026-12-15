@@ -40,7 +40,7 @@
       }
     }
     const L = img.videoWidth || img.naturalWidth || img.width, H = img.videoHeight || img.naturalHeight || img.height;
-    const k = Math.min(2, 1800 / Math.max(L, H));
+    const k = Math.min(2, 1600 / Math.max(L, H));
     const c = document.createElement("canvas");
     c.width = Math.round(L * k); c.height = Math.round(H * k);
     const ctx = c.getContext("2d", { willReadFrequently: true });

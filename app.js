@@ -71,15 +71,19 @@
   }
   // Photo / capture : tous les codes de l'image ; on garde celui qui contient le numéro de dossier.
   async function traiterImage(fichier, etatPhoto) {
-    const codes = await window.LectureCode.lireCodesDansPhoto(fichier);
+    // La lecture du texte imprimé (dans un processus à part) démarre tout de suite, en même temps
+    // que celle des codes-barres : le code-barres de l'étiquette ne porte que l'IPP.
+    etatPhoto.hidden = false;
+    etatPhoto.textContent = messageOcr();
+    diag.photo = "photo";
+    const ocr = lireDossierImprime(fichier);
+    let codes = [];
+    try { codes = await window.LectureCode.lireCodesDansPhoto(fichier, [1600]); } catch (e) { /* on garde l'OCR */ }
     codes.forEach((c) => noterBrut(c.texte, c.format));
     afficherDiag();
     const bon = codes.find((c) => extraireNda(c.texte));
     if (bon) { etatPhoto.hidden = true; lu(extraireNda(bon.texte)); return true; }
-    // Pas de numéro de dossier dans les codes-barres (souvent seulement l'IPP) : lecture du texte imprimé.
-    etatPhoto.hidden = false;
-    etatPhoto.textContent = messageOcr();
-    const numero = await lireDossierImprime(fichier);
+    const numero = await ocr;
     if (numero) { proposer(numero); return true; }
     etatPhoto.textContent = "Numéro de dossier non lu sur la photo" +
       (codes.length ? " (code-barres lu : « " + visible(codes[0].texte).slice(0, 20) + " », ce n'est pas le dossier)" : "") +
@@ -97,6 +101,7 @@
     try {
       const r = await window.LectureOCR.lireNumeroDossier(source, NB_CHIFFRES_NDA);
       ocrPret = true;
+      localStorage.setItem("ccam-ocr", "1");
       diag.ocr = r.numero ? "n° lu " + r.numero : "rien (" + visible(r.texte.replace(/\s+/g, " ").trim()).slice(0, 60) + ")";
       afficherDiag();
       return r.numero;
@@ -104,6 +109,30 @@
       diag.erreur = "OCR : " + (e.message || e); afficherDiag();
       return null;
     }
+  }
+  // Image nette pour lire le texte : vraie photo de la caméra (pleine résolution, mise au point)
+  // quand le navigateur le permet, sinon l'image vidéo du moment.
+  async function photoHauteResolution(video) {
+    diag.photo = "";
+    const p = piste();
+    if (p && "ImageCapture" in window) {
+      try {
+        const blob = await Promise.race([
+          new window.ImageCapture(p).takePhoto(),
+          new Promise((_, ko) => setTimeout(() => ko(new Error("délai photo")), 3000))
+        ]);
+        if (blob && blob.size) { diag.photo = "photo HD"; return blob; }
+      } catch (e) { diag.photo = "image vidéo (" + (e.message || e.name) + ")"; }
+    }
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    if (!diag.photo) diag.photo = "image vidéo";
+    return c;
+  }
+  // Le module de lecture, s'il a déjà servi sur ce téléphone, est préparé dès le début du scan.
+  function prechargerOcr() {
+    if (localStorage.getItem("ccam-ocr") === "1" && window.LectureOCR) window.LectureOCR.preparer().then(() => { ocrPret = true; }).catch(() => {});
   }
   // Numéro lu par OCR : jamais validé seul. Il est placé dans le champ, à vérifier puis Valider.
   function proposer(numero) {
@@ -139,7 +168,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v22";
+  const VERSION = "v23";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -150,7 +179,7 @@
       " · lecteur natif : " + diag.natif +
       (reglages.focusMode ? " · mise au point : " + reglages.focusMode : "") +
       (diag.codes.length ? " · codes lus : " + diag.codes.join(" | ") : "") +
-      (diag.ocr ? " · texte : " + diag.ocr : "") +
+      (diag.ocr ? " · texte (" + (diag.photo || "photo") + ") : " + diag.ocr : "") +
       (diag.erreur ? " · erreur : " + diag.erreur : "");
   }
   function arreterScan() {
@@ -228,13 +257,11 @@
     if (texte) { lu(texte); return; }
     // Autre code de l'étiquette (l'IPP) : l'étiquette est dans le cadre, on lit le numéro de dossier
     // imprimé sur l'image (au plus une fois toutes les 4 s), puis on reprend le scan si besoin.
-    if (ignore && !ocrEnCours && Date.now() - dernierOcr > 4000 && video.videoWidth) {
+    if (ignore && !ocrEnCours && Date.now() - dernierOcr > 2500 && video.videoWidth) {
       ocrEnCours = true;
-      const c = document.createElement("canvas");
-      c.width = video.videoWidth; c.height = video.videoHeight;
-      c.getContext("2d").drawImage(video, 0, 0);
-      $("#scan-info").textContent = "Étiquette détectée. " + messageOcr();
-      const numero = await lireDossierImprime(c);
+      $("#scan-info").textContent = "Étiquette détectée, ne bougez plus… " + messageOcr();
+      const image = await photoHauteResolution(video);
+      const numero = await lireDossierImprime(image);
       ocrEnCours = false; dernierOcr = Date.now();
       if (numero && !ecrans.scan.hidden) { proposer(numero); return; }
       if (flux) $("#scan-info").textContent = "Numéro de dossier non lu. Approchez l'étiquette (texte net, bien éclairé), ou touchez Capturer / prenez une photo.";
@@ -248,6 +275,7 @@
     const info = $("#scan-info");
     const jeton = ++jetonScan;
     arreterScan();
+    prechargerOcr();
     diag.erreur = "";
     document.body.classList.add("scan-actif");
     $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
