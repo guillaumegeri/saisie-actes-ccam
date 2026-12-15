@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v30";
+  const VERSION = "v31";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -454,7 +454,7 @@
   // ---------- Recherche dans le catalogue CCAM complet ----------
   // ccam.txt (code<TAB>libellé, ~140 Ko compressé) n'est chargé qu'au premier usage de la recherche,
   // puis gardé hors ligne par le service worker : l'ouverture de l'appli n'est pas ralentie.
-  let catalogue = null, chargement = null;
+  let catalogue = null, chargement = null, libellesParCode = null;
   const sansAccent = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[’‘]/g, "'");
   function chargerCatalogue() {
@@ -601,6 +601,7 @@
       });
     });
     ecrire(saisies.concat(nouvelles));
+    chargerCatalogue().catch(() => {}); // pour les intitulés officiels du prochain envoi
     const k = etat.selection.size;
     etat.selection = new Map();
     const conf = $("#confirmation");
@@ -698,14 +699,14 @@
 
   // ---------- Export CSV ----------
   function csvDe(saisies) {
-    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par"];
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par", "libelle_ccam"];
     const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
     const lignes = saisies
       .slice()
       .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
       // Une ligne par code CCAM : un acte à deux codes donne deux lignes.
       .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
-        [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur()].map(champ).join(";")));
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur(), libelleOfficiel(code)].map(champ).join(";")));
     return "\uFEFF" + [entete.join(";")].concat(lignes).join("\r\n");
   }
   function telecharger(csv, nomFichier) {
@@ -791,17 +792,27 @@
     const el = $("#resume-params");
     if (el) el.textContent = utilisateur() && destinataire() ? utilisateur() + " · envoi à " + destinataire() : "Paramètres à compléter";
   }
+  // Intitulé officiel CCAM d'un code (catalogue ccam.txt), raccourci à 100 caractères pour que le
+  // mail reste de taille raisonnable. Vide si le catalogue n'a pas pu être chargé.
+  function libelleOfficiel(code) {
+    if (!catalogue) return "";
+    if (!libellesParCode) libellesParCode = new Map(catalogue.map((x) => [x.code, x.libelle]));
+    const t = libellesParCode.get(code) || "";
+    return t.length > 100 ? t.slice(0, 99) + "…" : t;
+  }
   function texteMail(saisies) {
     const net = (v) => String(v == null ? "" : v).replace(/[;\r\n]/g, " ");
     const lignes = saisies.slice()
       .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
       .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
-        [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur()].join(";")));
-    return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le;saisi_par"].concat(lignes).join("\r\n");
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur(), net(libelleOfficiel(code))].join(";")));
+    return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le;saisi_par;libelle_ccam"].concat(lignes).join("\r\n");
   }
-  function envoyer() {
+  async function envoyer() {
     const n = nonPartagees();
     if (!n.length || !exigerUtilisateur()) return;
+    // Catalogue pour les intitulés officiels (déjà chargé en général) : 2 s au plus, sinon sans.
+    try { await Promise.race([chargerCatalogue(), new Promise((ok) => setTimeout(ok, 2000))]); } catch (e) { /* sans intitulés */ }
     const adr = destinataire();
     const corps = texteMail(n);
     const objet = "Actes CCAM - " + utilisateur() + " - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
@@ -810,9 +821,11 @@
     marquerPartagees(new Set(n.map((x) => x.id)));
     window.location.href = lien;
   }
-  function envoyerFichier() {
+  function catalogueVite() { return Promise.race([chargerCatalogue(), new Promise((ok) => setTimeout(ok, 2000))]).catch(() => {}); }
+  async function envoyerFichier() {
     const n = nonPartagees();
     if (!n.length || !exigerUtilisateur()) return;
+    await catalogueVite();
     const t = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
     partager(n, "actes-" + (utilisateur() || "anonyme") + "-" + t + ".csv");
   }
@@ -837,7 +850,7 @@
     if (garde.length !== tout.length) ecrire(garde);
   }
 
-  $("#btn-export").addEventListener("click", () => exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"));
+  $("#btn-export").addEventListener("click", async () => { await catalogueVite(); exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"); });
 
   purger();
   majDestinataire();

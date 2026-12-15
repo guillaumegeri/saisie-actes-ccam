@@ -135,7 +135,7 @@
   });
   // Texte de mails collé : on garde les lignes de données (7 champs séparés par ;),
   // en ignorant les en-têtes, signatures et citations ("> ").
-  const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par"];
+  const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par", "libelle_ccam"];
   $("#btn-coller").addEventListener("click", () => {
     const objets = [];
     $("#texte-mails").value.split(/\r?\n/).forEach((l) => {

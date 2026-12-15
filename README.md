@@ -192,10 +192,11 @@ Fichiers **CSV**, séparateur `;`, encodage UTF-8 (s'ouvrent directement dans Ex
 | `saisi_le` | Date et heure d'enregistrement (traçabilité) |
 | `annule_le` | Date et heure d'annulation, vide sinon |
 | `saisi_par` | Initiales de l'utilisateur du téléphone |
+| `libelle_ccam` | Intitulé officiel CCAM du code (raccourci à 100 caractères) ; le nom court du favori reste dans `libelle` |
 
 ```
-"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG"
-"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG"
+"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG";"Mesure de la compliance [de l'élasticité] pulmonaire"
+"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG";"Supplément pour réalisation de gaz du sang…"
 ```
 
 ### Synthèse
