@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -23,7 +23,7 @@
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v18</p>
+      <p id="diag" class="note" style="font-size: 11px">v19</p>
       <div class="ligne-champ">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
@@ -38,7 +38,7 @@
       <form id="form-nda" class="ligne">
         <label for="nda" class="etiquette">Ou saisir le numéro de dossier</label>
         <div class="ligne-champ">
-          <input id="nda" inputmode="numeric" autocomplete="off" placeholder="NDA (6 chiffres)" maxlength="6" required>
+          <input id="nda" inputmode="numeric" autocomplete="off" placeholder="NDA (9 chiffres)" maxlength="9" required>
           <button class="btn btn-secondaire" type="submit">Valider</button>
         </div>
       </form>
@@ -121,9 +121,9 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=18"></script>
-  <script src="actes.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="lecture.js?v=19"></script>
+  <script src="actes.js?v=19"></script>
+  <script src="app.js?v=19"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>

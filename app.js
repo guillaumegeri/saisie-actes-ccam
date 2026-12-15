@@ -48,9 +48,20 @@
 
   // Sécurité sur le numéro : seul un NDA au bon format ouvre un séjour. Les autres codes de
   // l'étiquette (IPP, etc.) sont refusés et l'on invite à rescanner. Format modifiable ici.
-  const FORMAT_NDA = /^\d{6}$/;
-  const FORMAT_NDA_TEXTE = "6 chiffres";
+  // Numéro de dossier : 9 chiffres (l'IPP, 6 chiffres, est refusé).
+  const NB_CHIFFRES_NDA = 9;
+  const FORMAT_NDA = new RegExp("^\\d{" + NB_CHIFFRES_NDA + "}$");
+  const FORMAT_NDA_TEXTE = NB_CHIFFRES_NDA + " chiffres";
   function ndaValide(t) { return FORMAT_NDA.test(String(t == null ? "" : t).trim()); }
+  // Un code-barres contient une seule chaîne, qui peut réunir plusieurs numéros ou un préfixe.
+  // On garde le code s'il contient exactement une suite isolée de 9 chiffres, et on l'en extrait.
+  function extraireNda(brut) {
+    const t = String(brut == null ? "" : brut).trim();
+    if (ndaValide(t)) return t;
+    const suites = t.match(new RegExp("(?<!\\d)\\d{" + NB_CHIFFRES_NDA + "}(?!\\d)", "g")) || [];
+    return suites.length === 1 ? suites[0] : null;
+  }
+  function noterBrut(brut) { diag.brut = String(brut).slice(0, 40); }
   function messageRefus(t) {
     return "Code lu « " + String(t).trim().slice(0, 30) + " » : ce n'est pas un NDA (" + FORMAT_NDA_TEXTE +
       "). Rescannez en visant le code-barres du NDA, ou saisissez-le.";
@@ -73,8 +84,8 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v18";
-  const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
+  const VERSION = "v19";
+  const diag = { images: 0, natif: "?", erreur: "", debut: 0, brut: "" };
   function afficherDiag() {
     const v = $("#video");
     const p = piste();
@@ -83,6 +94,7 @@
       " · vidéo " + (v.videoWidth || 0) + "×" + (v.videoHeight || 0) +
       " · lecteur natif : " + diag.natif +
       (reglages.focusMode ? " · mise au point : " + reglages.focusMode : "") +
+      (diag.brut ? " · dernier code lu : « " + diag.brut + " »" : "") +
       (diag.erreur ? " · erreur : " + diag.erreur : "");
   }
   function arreterScan() {
@@ -143,13 +155,15 @@
             detecteurNatif.detect(video),
             new Promise((_, ko) => setTimeout(() => ko(new Error("délai dépassé")), 700))
           ]);
-          const bon = codes.find((c) => ndaValide(c.rawValue));
-          if (bon) texte = bon.rawValue; else if (codes.length) ignore = codes[0].rawValue;
+          codes.forEach((c) => noterBrut(c.rawValue));
+          const bon = codes.find((c) => extraireNda(c.rawValue));
+          if (bon) texte = extraireNda(bon.rawValue); else if (codes.length) ignore = codes[0].rawValue;
         } catch (e) { diag.erreur = "natif : " + (e.message || e.name); detecteurNatif = false; diag.natif = "en panne"; }
       }
       if (!texte) {
         const t = window.LectureCode.lireImageVideo(video);
-        if (t && ndaValide(t)) texte = t; else if (t) ignore = t;
+        if (t) noterBrut(t);
+        if (t && extraireNda(t)) texte = extraireNda(t); else if (t) ignore = t;
       }
       diag.images++;
     } catch (e) { diag.erreur = e.message || e.name || String(e); }
@@ -212,8 +226,9 @@
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
     let texte = null;
     try { texte = await window.LectureCode.lireCodeDansPhoto(blob); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
-    if (texte && !ndaValide(texte)) etatPhoto.textContent = messageRefus(texte);
-    else if (texte) { etatPhoto.hidden = true; lu(texte); }
+    if (texte) { noterBrut(texte); afficherDiag(); }
+    if (texte && !extraireNda(texte)) etatPhoto.textContent = messageRefus(texte);
+    else if (texte) { etatPhoto.hidden = true; lu(extraireNda(texte)); }
     else etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
   });
   $("#btn-scan").addEventListener("click", demarrerScan);
@@ -247,8 +262,9 @@
     try { texte = await window.LectureCode.lireCodeDansPhoto(f); }
     catch (err) { etatPhoto.textContent = "Impossible d'ouvrir la photo (" + (err && err.message ? err.message : "erreur") + ")."; }
     e.target.value = "";
-    if (texte && !ndaValide(texte)) { etatPhoto.textContent = messageRefus(texte) + " Sur la photo, cadrez seulement ce code."; return; }
-    if (texte) { etatPhoto.hidden = true; lu(texte); return; }
+    if (texte) { noterBrut(texte); afficherDiag(); }
+    if (texte && !extraireNda(texte)) { etatPhoto.textContent = messageRefus(texte) + " Sur la photo, cadrez seulement ce code."; return; }
+    if (texte) { etatPhoto.hidden = true; lu(extraireNda(texte)); return; }
     if (etatPhoto.textContent === "Lecture de la photo…") {
       etatPhoto.textContent = "Code-barres non trouvé sur la photo. Reprenez-la de plus près, bien à plat et nette, ou saisissez le numéro.";
     }
