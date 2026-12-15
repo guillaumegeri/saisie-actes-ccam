@@ -48,6 +48,13 @@ Fichiers statiques, sans compilation. La caméra n'est accessible que sur une pa
 en HTTPS (ou `localhost`). Sur un ordinateur : `python3 -m http.server 8000`, puis
 http://localhost:8000.
 
+## Installer sur le téléphone
+
+L'appli est une PWA : ouverte une fois dans le navigateur, elle peut être ajoutée à l'écran d'accueil
+(Samsung Internet : menu ≡ › « Ajouter page à » › « Écran d'accueil » ; Chrome : menu ⋮ ›
+« Installer l'application »). Elle s'ouvre alors en plein écran avec son icône et fonctionne hors
+connexion (`sw.js`).
+
 ## Fichiers
 
 - `index.html`, `styles.css`, `app.js` : l'application

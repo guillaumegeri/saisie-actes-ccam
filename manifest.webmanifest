@@ -1,9 +1,17 @@
 {
+  "id": "./",
   "name": "Saisie des actes CCAM",
-  "short_name": "Actes",
+  "short_name": "Actes CCAM",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#F4F6F8",
   "theme_color": "#0B5F86",
-  "lang": "fr"
+  "lang": "fr",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
