@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v27";
+  const VERSION = "v28";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -411,8 +411,13 @@
   });
 
   // ---------- Écran 2 : actes ----------
-  function dejaSaisis(date) {
-    return new Set(saisiesSejour(etat.nda).filter((s) => s.date === date).map((s) => s.acteId));
+  // Doublon = même dossier, même acte, même date et même créneau (un acte de jour et le même acte
+  // de nuit le même jour sont tous deux possibles).
+  function dejaSaisis(date, nuit) {
+    return new Set(saisiesSejour(etat.nda).filter((s) => s.date === date && !!s.nuit === !!nuit).map((s) => s.acteId));
+  }
+  function dejaAutreCreneau(date, nuit) {
+    return dejaSaisis(date, !nuit);
   }
   // La sélection est une liste d'actes en attente, chacun avec sa date et son créneau :
   // on peut donc cocher la même échographie hier puis aujourd'hui avant d'enregistrer.
@@ -434,7 +439,7 @@
     if (deja.has(acte.id)) {
       const t = document.createElement("span");
       t.className = "deja";
-      t.textContent = "déjà saisi ce jour";
+      t.textContent = etat.nuit ? "déjà saisi (nuit)" : "déjà saisi (jour)";
       b.appendChild(t);
     }
     b.addEventListener("click", () => {
@@ -495,7 +500,7 @@
     // code exact ou début de code en premier
     trouves.sort((a, b) => (b.code.toLowerCase().startsWith(q) ? 1 : 0) - (a.code.toLowerCase().startsWith(q) ? 1 : 0));
     const date = $("#date").value || aujourdHui();
-    const deja = dejaSaisis(date);
+    const deja = dejaSaisis(date, etat.nuit);
     trouves.slice(0, 40).forEach((x) => zone.appendChild(puceActe(acteCatalogue(x), date, deja, true)));
     etatR.textContent = trouves.length === 0 ? "Aucun acte trouvé." :
       trouves.length > 40 ? "Plus de 40 résultats : précisez la recherche." : "";
@@ -506,7 +511,7 @@
 
   function afficherActes() {
     const date = $("#date").value || aujourdHui();
-    const deja = dejaSaisis(date);
+    const deja = dejaSaisis(date, etat.nuit);
     const n = saisiesSejour(etat.nda).length;
     $("#nb-deja").textContent = n === 0 ? "Aucun acte saisi" : n + (n > 1 ? " actes déjà saisis" : " acte déjà saisi");
     $("#btn-nuit").setAttribute("aria-pressed", String(etat.nuit));
@@ -539,7 +544,7 @@
       const ul = document.createElement("ul");
       items.forEach(([cle, x]) => {
         const li = document.createElement("li");
-        li.textContent = dateCourte(x.date) + (x.nuit ? " · nuit · " : " · ") + actesParId[x.acteId].libelle + " ";
+        li.textContent = dateCourte(x.date) + (x.nuit ? " · Nuit · " : " · Jour · ") + actesParId[x.acteId].libelle + " ";
         const sup = document.createElement("button");
         sup.type = "button";
         sup.className = "lien";
@@ -551,18 +556,24 @@
       attente.appendChild(ul);
     }
 
-    // Doublons : même acte, même jour, déjà enregistré ou coché deux fois (jour + nuit)
-    const doublons = [];
-    const vus = new Set();
+    // Doublon : déjà enregistré pour ce dossier, même acte, même date, même créneau (confirmation
+    // demandée à l'enregistrement). Même acte le même jour dans l'autre créneau : simple information.
+    etat.doublons = [];
+    const infos = [];
     items.forEach(([, x]) => {
-      const k = x.date + "|" + x.acteId;
-      const lib = actesParId[x.acteId].libelle + " le " + dateCourte(x.date);
-      if ((dejaSaisis(x.date).has(x.acteId) || vus.has(k)) && !doublons.includes(lib)) doublons.push(lib);
-      vus.add(k);
+      const lib = actesParId[x.acteId].libelle + " le " + dateCourte(x.date) + (x.nuit ? " (nuit)" : " (jour)");
+      if (dejaSaisis(x.date, x.nuit).has(x.acteId)) etat.doublons.push(lib);
+      else if (dejaAutreCreneau(x.date, x.nuit).has(x.acteId) || etat.selection.has(cleSel(x.date, !x.nuit, x.acteId))) {
+        const autre = actesParId[x.acteId].libelle + " le " + dateCourte(x.date);
+        if (!infos.includes(autre)) infos.push(autre);
+      }
     });
     const alerte = $("#alerte-doublon");
-    alerte.hidden = doublons.length === 0;
-    alerte.textContent = doublons.length ? "Doublon possible (même acte, même jour) : " + doublons.join(", ") + "." : "";
+    const textes = [];
+    if (etat.doublons.length) textes.push("Doublon : " + etat.doublons.join(", ") + (etat.doublons.length > 1 ? " sont déjà saisis" : " est déjà saisi") + " (même jour, même créneau).");
+    if (infos.length) textes.push("À noter : " + infos.join(", ") + " aussi saisi de " + "jour et de nuit le même jour. Possible si c'est bien deux actes.");
+    alerte.hidden = textes.length === 0;
+    alerte.textContent = textes.join(" ");
 
     const k = etat.selection.size;
     const nbDates = new Set(items.map(([, x]) => x.date)).size;
@@ -574,6 +585,8 @@
   $("#btn-nuit").addEventListener("click", () => { etat.nuit = !etat.nuit; afficherActes(); });
   $("#btn-enregistrer").addEventListener("click", () => {
     if (etat.selection.size === 0 || !exigerUtilisateur()) return;
+    if (etat.doublons && etat.doublons.length &&
+      !confirm("Doublon : " + etat.doublons.join(", ") + " déjà saisi (même jour, même créneau). Enregistrer quand même ?")) return;
     const saisies = lire();
     const maintenant = new Date().toISOString();
     const nouvelles = [];
@@ -604,7 +617,7 @@
     // Ordre chronologique : date, puis jour avant nuit, puis ordre de saisie.
     toutes.sort((a, b) => a.date.localeCompare(b.date) || (a.nuit - b.nuit) || a.saisiLe.localeCompare(b.saisiLe));
     const compte = {};
-    actives.forEach((s) => { const c = s.date + "|" + s.acteId; compte[c] = (compte[c] || 0) + 1; });
+    actives.forEach((s) => { const c = s.date + "|" + !!s.nuit + "|" + s.acteId; compte[c] = (compte[c] || 0) + 1; });
 
     const zone = $("#liste-recap");
     zone.replaceChildren();
@@ -652,7 +665,7 @@
         code.textContent = s.annuleLe ? "Annulé" : (codesDe(s).join(" + ") || "code CCAM à définir");
         tx.append(lib, code);
         li.append(cr, tx);
-        if (!s.annuleLe && compte[s.date + "|" + s.acteId] > 1) {
+        if (!s.annuleLe && compte[s.date + "|" + !!s.nuit + "|" + s.acteId] > 1) {
           const b = document.createElement("span");
           b.className = "badge badge-doublon";
           b.textContent = "Doublon ?";

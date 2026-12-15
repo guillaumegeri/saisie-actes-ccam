@@ -102,13 +102,16 @@ transférés) n'est téléchargé qu'à la première recherche, puis gardé dans
 recherche fonctionne ensuite hors connexion et l'ouverture de l'appli n'est pas ralentie.
 
 Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour ».
-Une alerte « Doublon possible » s'affiche avant l'enregistrement si un acte en attente est déjà
-saisi ce jour-là, ou coché deux fois le même jour (jour et nuit).
+**Jour et nuit le même jour** : on peut cocher des actes de jour, activer « 20h – 8h », cocher des
+actes de nuit, puis tout enregistrer en une fois ; la liste « À enregistrer » indique Jour ou Nuit.
+Un **doublon** est le même dossier, le même acte, la même date **et le même créneau** : l'appli le
+signale et demande confirmation avant d'enregistrer. Le même acte de jour et de nuit le même jour
+n'est pas un doublon : une simple information s'affiche.
 
 ### Écran 3 : récapitulatif du séjour
 
 - Tous les actes du séjour, **dans l'ordre chronologique**, regroupés par jour, avec « Jour » ou « Nuit ».
-- « Doublon ? » signale le même acte saisi deux fois le même jour.
+- « Doublon ? » signale le même acte saisi deux fois le même jour dans le même créneau.
 - **Annuler** retire un acte saisi par erreur (l'annulation est tracée, et transmise au prochain envoi).
 - **Patient suivant** ramène au scan.
 
@@ -146,7 +149,7 @@ https://guillaumegeri.github.io/saisie-actes-ccam/synthese.html), à ouvrir **su
    les en-têtes, signatures et citations sont ignorés.
    - Ils sont fusionnés ; un même fichier reçu deux fois n'est compté qu'une fois.
    - Les actes annulés sont écartés (y compris quand l'annulation arrive dans un envoi ultérieur).
-   - Les doublons (même NDA, même date, même code) sont signalés « Doublon ? ».
+   - Les doublons (même NDA, même date, même créneau, même code) sont signalés « Doublon ? ».
 2. **Planning** (facultatif) : un fichier CSV pour remplir automatiquement l'exécutant.
 3. **Télécharger la synthèse (CSV)**.
 

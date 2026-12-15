@@ -58,10 +58,10 @@
   function rafraichir() {
     const actives = saisies.filter((s) => !s.annule);
     const compte = {};
-    actives.forEach((s) => { const k = s.nda + "|" + s.date + "|" + s.code; compte[k] = (compte[k] || 0) + 1; });
+    actives.forEach((s) => { const k = s.nda + "|" + s.date + "|" + s.nuit + "|" + s.code; compte[k] = (compte[k] || 0) + 1; });
     actives.sort((x, y) => x.nda.localeCompare(y.nda) || x.date.localeCompare(y.date) || (x.nuit - y.nuit) || x.code.localeCompare(y.code));
     actives.forEach((s) => {
-      s.doublon = compte[s.nda + "|" + s.date + "|" + s.code] > 1;
+      s.doublon = compte[s.nda + "|" + s.date + "|" + s.nuit + "|" + s.code] > 1;
       const e = executant(s); s.executant = e.nom; s.verifExec = e.verif;
     });
 
