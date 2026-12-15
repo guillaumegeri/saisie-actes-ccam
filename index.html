@@ -28,7 +28,8 @@
           <button class="btn btn-secondaire" type="submit">Valider</button>
         </div>
       </form>
-      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé.</p>
+      <button class="btn btn-secondaire btn-envoyer" type="button" disabled>Tout est envoyé</button>
+      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés sont effacés du téléphone 7 jours après l'envoi.</p>
       <p class="note"><button id="btn-export" class="lien" type="button">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse</a></p>
     </main>
   </section>
@@ -73,7 +74,7 @@
     <main class="contenu defile" id="liste-recap"></main>
     <footer class="pied pied-double">
       <button class="btn btn-principal" data-aller="scan">Patient suivant</button>
-      <button class="btn btn-secondaire" id="btn-export-sejour">Exporter (CSV)</button>
+      <button class="btn btn-secondaire btn-envoyer" type="button">Envoyer</button>
     </footer>
   </section>
 

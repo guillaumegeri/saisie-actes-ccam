@@ -38,6 +38,7 @@
     if (nom !== "scan") arreterScan();
     if (nom === "actes") afficherActes();
     if (nom === "recap") afficherRecap();
+    majBoutonsEnvoi();
     if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; }
   }
   document.addEventListener("click", (e) => {
@@ -167,8 +168,6 @@
     conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
     conf.hidden = false;
     aller("recap");
-    // Partage immédiat des actes enregistrés (mail, messagerie…), pour n'en perdre aucun.
-    partager(nouvelles, "actes-" + etat.nda + "-" + maintenant.slice(0, 16).replace(/[-:T]/g, "") + ".csv");
   });
 
   // ---------- Écran 3 : récapitulatif ----------
@@ -188,12 +187,12 @@
     if (enAttente.length) {
       const av = document.createElement("div");
       av.className = "alerte";
-      av.textContent = enAttente.length + (enAttente.length > 1 ? " saisies n'ont pas été partagées. " : " saisie n'a pas été partagée. ");
+      av.textContent = enAttente.length + (enAttente.length > 1 ? " saisies pas encore envoyées (tous patients confondus). " : " saisie pas encore envoyée. ");
       const b = document.createElement("button");
       b.className = "btn btn-secondaire";
       b.style.marginTop = "8px"; b.style.width = "100%";
-      b.textContent = "Partager maintenant";
-      b.addEventListener("click", () => partager(nonPartagees(), "actes-non-partages-" + aujourdHui() + ".csv"));
+      b.textContent = "Envoyer maintenant";
+      b.addEventListener("click", () => envoyer());
       av.appendChild(b);
       zone.appendChild(av);
     }
@@ -243,9 +242,11 @@
             if (!confirm("Annuler « " + s.libelle + " » ?")) return;
             const tout = lire();
             const cible = tout.find((x) => x.id === s.id);
-            if (cible) { cible.annuleLe = new Date().toISOString(); ecrire(tout); }
+            // Une annulation doit être renvoyée : la saisie repasse « à envoyer ».
+            if (cible) { cible.annuleLe = new Date().toISOString(); cible.partageLe = null; ecrire(tout); }
             $("#confirmation").hidden = true;
             afficherRecap();
+            majBoutonsEnvoi();
           });
           li.appendChild(ann);
         }
@@ -284,6 +285,7 @@
     const tout = lire();
     tout.forEach((x) => { if (ids.has(x.id)) x.partageLe = quand; });
     ecrire(tout);
+    majBoutonsEnvoi();
   }
   function partager(saisies, nomFichier) {
     if (!saisies.length) return;
@@ -302,9 +304,32 @@
     }
   }
   function nonPartagees() { return lire().filter((x) => !x.partageLe); }
+  function envoyer() {
+    const n = nonPartagees();
+    if (!n.length) return;
+    const t = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    partager(n, "actes-" + t + ".csv");
+  }
+  function majBoutonsEnvoi() {
+    const n = nonPartagees().length;
+    document.querySelectorAll(".btn-envoyer").forEach((b) => {
+      b.disabled = n === 0;
+      b.textContent = n === 0 ? "Tout est envoyé" : "Envoyer (" + n + ")";
+    });
+  }
+  document.querySelectorAll(".btn-envoyer").forEach((b) => b.addEventListener("click", envoyer));
+
+  // Les saisies envoyées sont effacées du téléphone après ce délai, le temps de vérifier la réception.
+  const DELAI_PURGE_JOURS = 7;
+  function purger() {
+    const limite = Date.now() - DELAI_PURGE_JOURS * 864e5;
+    const tout = lire();
+    const garde = tout.filter((x) => !x.partageLe || Date.parse(x.partageLe) > limite);
+    if (garde.length !== tout.length) ecrire(garde);
+  }
 
   $("#btn-export").addEventListener("click", () => exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"));
-  $("#btn-export-sejour").addEventListener("click", () => exporter(lire().filter((s) => s.nda === etat.nda), "sejour-" + etat.nda + ".csv"));
 
+  purger();
   aller("scan");
 })();

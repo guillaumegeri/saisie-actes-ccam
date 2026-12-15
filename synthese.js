@@ -111,7 +111,11 @@
         };
         // Même ligne importée deux fois (même export chargé en double) : gardée une seule fois.
         s.cle = [s.nda, s.date, s.nuit, s.code, s.libelle, s.saisiLe].join("|");
-        if (vus.has(s.cle)) return;
+        if (vus.has(s.cle)) {
+          // Même saisie reçue à nouveau avec une annulation : on l'applique.
+          if (s.annule) saisies.forEach((x) => { if (x.cle === s.cle) x.annule = true; });
+          return;
+        }
         vus.add(s.cle); saisies.push(s);
       });
     }
