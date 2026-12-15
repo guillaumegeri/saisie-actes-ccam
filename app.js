@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v12";
+  const VERSION = "v13";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -233,6 +233,92 @@
   // on peut donc cocher la même échographie hier puis aujourd'hui avant d'enregistrer.
   function cleSel(date, nuit, id) { return date + "|" + (nuit ? "N" : "J") + "|" + id; }
   function dateCourte(d) { const [a, m, j] = d.split("-"); return j + "/" + m + "/" + a; }
+  function puceActe(acte, date, deja, avecCode) {
+    const cle = cleSel(date, etat.nuit, acte.id);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "puce";
+    b.setAttribute("aria-pressed", String(etat.selection.has(cle)));
+    if (avecCode) {
+      const c = document.createElement("strong");
+      c.className = "code";
+      c.textContent = acte.codes.join(" + ") + " ";
+      b.appendChild(c);
+    }
+    b.appendChild(document.createTextNode(acte.libelle));
+    if (deja.has(acte.id)) {
+      const t = document.createElement("span");
+      t.className = "deja";
+      t.textContent = "déjà saisi ce jour";
+      b.appendChild(t);
+    }
+    b.addEventListener("click", () => {
+      actesParId[acte.id] = acte;
+      if (etat.selection.has(cle)) etat.selection.delete(cle);
+      else etat.selection.set(cle, { date: date, nuit: etat.nuit, acteId: acte.id });
+      afficherActes();
+    });
+    return b;
+  }
+
+  // ---------- Recherche dans le catalogue CCAM complet ----------
+  // ccam.txt (code<TAB>libellé, ~140 Ko compressé) n'est chargé qu'au premier usage de la recherche,
+  // puis gardé hors ligne par le service worker : l'ouverture de l'appli n'est pas ralentie.
+  let catalogue = null, chargement = null;
+  const sansAccent = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function chargerCatalogue() {
+    if (catalogue) return Promise.resolve(catalogue);
+    if (!chargement) {
+      chargement = fetch("ccam.txt?v=" + VERSION.slice(1)).then((r) => {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then((t) => {
+        catalogue = t.split("\n").filter(Boolean).map((l) => {
+          const i = l.indexOf("\t");
+          const code = l.slice(0, i), libelle = l.slice(i + 1);
+          return { code, libelle, cherche: code.toLowerCase() + " " + sansAccent(libelle) };
+        });
+        return catalogue;
+      }).catch((e) => { chargement = null; throw e; });
+    }
+    return chargement;
+  }
+  // Un code qui correspond exactement à un favori reprend ce favori (doublons détectés pareil).
+  function acteCatalogue(x) {
+    for (const f of window.FAVORIS) for (const a of f.actes) {
+      if (a.codes.length === 1 && a.codes[0] === x.code) return a;
+    }
+    return { id: "ccam:" + x.code, libelle: x.libelle, codes: [x.code] };
+  }
+  function afficherRecherche() {
+    const zone = $("#resultats-ccam"), etatR = $("#etat-recherche");
+    const q = sansAccent($("#recherche-ccam").value.trim());
+    zone.replaceChildren();
+    if (q.length < 2) { etatR.textContent = ""; return; }
+    if (!catalogue) {
+      etatR.textContent = "Chargement du catalogue…";
+      chargerCatalogue().then(afficherRecherche).catch(() => {
+        etatR.textContent = "Catalogue indisponible (connexion nécessaire au premier usage).";
+      });
+      return;
+    }
+    const mots = q.split(/\s+/);
+    const trouves = [];
+    for (const x of catalogue) {
+      if (mots.every((m) => x.cherche.includes(m))) { trouves.push(x); if (trouves.length > 40) break; }
+    }
+    // code exact ou début de code en premier
+    trouves.sort((a, b) => (b.code.toLowerCase().startsWith(q) ? 1 : 0) - (a.code.toLowerCase().startsWith(q) ? 1 : 0));
+    const date = $("#date").value || aujourdHui();
+    const deja = dejaSaisis(date);
+    trouves.slice(0, 40).forEach((x) => zone.appendChild(puceActe(acteCatalogue(x), date, deja, true)));
+    etatR.textContent = trouves.length === 0 ? "Aucun acte trouvé." :
+      trouves.length > 40 ? "Plus de 40 résultats : précisez la recherche." : "";
+  }
+  let minuterie = null;
+  $("#recherche-ccam").addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(afficherRecherche, 200); });
+  $("#recherche-ccam").addEventListener("focus", () => { chargerCatalogue().catch(() => {}); }, { once: true });
+
   function afficherActes() {
     const date = $("#date").value || aujourdHui();
     const deja = dejaSaisis(date);
@@ -249,29 +335,12 @@
       titre.textContent = famille.famille;
       const puces = document.createElement("div");
       puces.className = "puces";
-      famille.actes.forEach((acte) => {
-        const cle = cleSel(date, etat.nuit, acte.id);
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "puce";
-        b.setAttribute("aria-pressed", String(etat.selection.has(cle)));
-        b.textContent = acte.libelle;
-        if (deja.has(acte.id)) {
-          const t = document.createElement("span");
-          t.className = "deja";
-          t.textContent = "déjà saisi ce jour";
-          b.appendChild(t);
-        }
-        b.addEventListener("click", () => {
-          if (etat.selection.has(cle)) etat.selection.delete(cle);
-          else etat.selection.set(cle, { date: date, nuit: etat.nuit, acteId: acte.id });
-          afficherActes();
-        });
-        puces.appendChild(b);
-      });
+      famille.actes.forEach((acte) => { puces.appendChild(puceActe(acte, date, deja)); });
       bloc.append(titre, puces);
       liste.appendChild(bloc);
     });
+
+    if (catalogue) afficherRecherche();
 
     // Actes en attente, toutes dates confondues
     const attente = $("#selection-attente");

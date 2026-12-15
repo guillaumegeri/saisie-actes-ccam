@@ -69,3 +69,8 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; bac
 .attente h2 { margin: 0 0 6px; font-size: 14px; }
 .attente ul { margin: 0; padding-left: 18px; font-size: 14px; }
 .attente li { margin: 4px 0; }
+
+/* Recherche dans le catalogue CCAM */
+.recherche input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: 12px; font: inherit; font-size: 16px; }
+.recherche .note { margin: 6px 0; }
+.puce .code { font-weight: 700; }

@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -22,7 +22,7 @@
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v12</p>
+      <p id="diag" class="note" style="font-size: 11px">v13</p>
       <div class="ligne-champ">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
@@ -68,6 +68,12 @@
       </div>
       <p class="note">Touchez les actes réalisés à cette date. Vous pouvez changer de date et en cocher d’autres (le même acte aussi), puis tout enregistrer en une fois.</p>
       <div id="liste-actes"></div>
+      <section class="famille recherche">
+        <h2>Autre acte : catalogue CCAM</h2>
+        <input id="recherche-ccam" type="search" placeholder="Code ou mots (ex. : drainage pleural)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p id="etat-recherche" class="note"></p>
+        <div id="resultats-ccam" class="puces"></div>
+      </section>
       <div id="selection-attente" class="attente" hidden></div>
     </main>
     <footer class="pied">
@@ -94,9 +100,9 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=12"></script>
-  <script src="actes.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="lecture.js?v=13"></script>
+  <script src="actes.js?v=13"></script>
+  <script src="app.js?v=13"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>

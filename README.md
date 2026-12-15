@@ -75,6 +75,12 @@ Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unit�
    reprend toutes les dates ; « retirer » enlève une ligne.
 5. **Enregistrer n actes** enregistre tout en une fois, chaque acte avec sa date et son créneau.
 
+**Acte hors favoris** : le champ « Autre acte : catalogue CCAM », sous les favoris, cherche dans
+le catalogue CCAM complet (8 310 actes) par code (`GGJB001`) ou par mots, accents facultatifs
+(`drainage pleural`). Un résultat se coche comme un favori. Le catalogue (environ 140 Ko
+transférés) n'est téléchargé qu'à la première recherche, puis gardé dans le téléphone : la
+recherche fonctionne ensuite hors connexion et l'ouverture de l'appli n'est pas ralentie.
+
 Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour ».
 Une alerte « Doublon possible » s'affiche avant l'enregistrement si un acte en attente est déjà
 saisi ce jour-là, ou coché deux fois le même jour (jour et nuit).
@@ -205,6 +211,10 @@ Elle se modifie directement sur GitHub (icône crayon), sans rien installer :
 - Faire valider les codes par le DIM.
 
 La mise à jour arrive sur les téléphones à la prochaine ouverture avec du réseau.
+
+Le catalogue complet utilisé par la recherche est [`ccam.txt`](ccam.txt) : une ligne par acte,
+`CODE<tabulation>libellé`, en UTF-8. Pour une nouvelle version de la CCAM, régénérer ce fichier
+depuis le CSV de l'Assurance Maladie (colonnes code et libellé uniquement).
 
 ---
 
