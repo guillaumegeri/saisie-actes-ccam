@@ -43,28 +43,15 @@
     if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
     return "";
   }
-  function veille(iso) {
-    const [a, m, j] = iso.split("-").map(Number);
-    const d = new Date(Date.UTC(a, m - 1, j - 1));
-    return d.toISOString().slice(0, 10);
-  }
   function lireFichier(f) { return f.text(); }
 
   // ---------- Exécutant ----------
-  // Jour : le médecin de jour de cette date.
-  // Nuit : la nuit commence à 20h. Un acte de nuit daté J peut appartenir à la garde
-  // commencée la veille (acte après minuit) ou à celle commencée le jour J (acte avant minuit).
+  // Le créneau (jour ou nuit) et la date saisis par le médecin font foi :
+  // on prend le médecin du planning pour cette date et ce créneau.
   function executant(s) {
     if (!Object.keys(planning).length) return { nom: "", verif: false };
-    if (!s.nuit) {
-      const nom = planning[s.date + "|jour"];
-      return nom ? { nom, verif: false } : { nom: "absent du planning", verif: true };
-    }
-    const a = planning[veille(s.date) + "|nuit"];
-    const b = planning[s.date + "|nuit"];
-    if (a && b && a !== b) return { nom: a + " ou " + b, verif: true };
-    if (a || b) return { nom: a || b, verif: false };
-    return { nom: "absent du planning", verif: true };
+    const nom = planning[s.date + "|" + (s.nuit ? "nuit" : "jour")];
+    return nom ? { nom, verif: false } : { nom: "absent du planning", verif: true };
   }
 
   // ---------- Affichage ----------

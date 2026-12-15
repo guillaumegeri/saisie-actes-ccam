@@ -24,10 +24,9 @@ Page à ouvrir sur un ordinateur, depuis le lien « Synthèse » de l'écran d'a
 1. Charger les exports CSV de plusieurs téléphones : ils sont fusionnés, une ligne importée deux fois
    n'est gardée qu'une fois, et les actes annulés sont écartés.
 2. Repérage des doublons : même NDA, même date, même code CCAM.
-3. Planning facultatif (`date;creneau;medecin`, créneau `jour` ou `nuit`, la date d'une nuit étant
-   celle où la garde commence à 20h) : l'exécutant est rempli automatiquement. Un acte de nuit daté J
-   peut relever de la garde commencée la veille (après minuit) ou le jour J (avant minuit) : si les deux
-   médecins diffèrent, la ligne est marquée « exécutant à vérifier ».
+3. Planning facultatif (`date;creneau;medecin`, créneau `jour` ou `nuit`) : l'exécutant est celui du
+   planning pour la date et le créneau saisis par le médecin, qui font foi. Une date absente du planning
+   est marquée « exécutant à vérifier ».
 4. Téléchargement de la synthèse en CSV.
 
 Tout est traité dans le navigateur : aucun fichier n'est envoyé.
