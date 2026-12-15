@@ -101,7 +101,9 @@ le catalogue CCAM complet (8 310 actes) par code (`GGJB001`) ou par mots, accent
 transférés) n'est téléchargé qu'à la première recherche, puis gardé dans le téléphone : la
 recherche fonctionne ensuite hors connexion et l'ouverture de l'appli n'est pas ralentie.
 
-Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour ».
+Si un acte est déjà saisi pour ce séjour à cette date et dans ce créneau, il porte la mention
+« déjà saisi (jour) » ou « déjà saisi (nuit) ».
+
 **Jour et nuit le même jour** : on peut cocher des actes de jour, activer « 20h – 8h », cocher des
 actes de nuit, puis tout enregistrer en une fois ; la liste « À enregistrer » indique Jour ou Nuit.
 Un **doublon** est le même dossier, le même acte, la même date **et le même créneau** : l'appli le
