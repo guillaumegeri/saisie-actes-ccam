@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0B5F86">
   <title>Saisie des actes</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -20,7 +20,11 @@
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <button id="btn-scan" class="btn btn-principal">Scanner l'étiquette</button>
+      <p id="diag" class="note" style="font-size: 11px">v8</p>
+      <div class="ligne-champ">
+        <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
+        <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
+      </div>
       <div class="ligne-champ">
         <label class="btn btn-secondaire bouton-photo">Prendre une photo de l'étiquette
           <input id="photo" type="file" accept="image/*" class="visuellement-cache">
@@ -86,8 +90,8 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=7"></script>
-  <script src="actes.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="lecture.js?v=8"></script>
+  <script src="actes.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

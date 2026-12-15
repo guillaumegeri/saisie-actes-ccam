@@ -64,8 +64,22 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
+  const VERSION = "v8";
+  const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
+  function afficherDiag() {
+    const v = $("#video");
+    const p = piste();
+    const reglages = p && p.getSettings ? p.getSettings() : {};
+    $("#diag").textContent = VERSION + " · images analysées : " + diag.images +
+      " · vidéo " + (v.videoWidth || 0) + "×" + (v.videoHeight || 0) +
+      " · lecteur natif : " + diag.natif +
+      (reglages.focusMode ? " · mise au point : " + reglages.focusMode : "") +
+      (diag.erreur ? " · erreur : " + diag.erreur : "");
+  }
   function arreterScan() {
     if (boucle) { clearTimeout(boucle); boucle = null; }
+    enCours = false;
+    const bc = document.getElementById("btn-capturer"); if (bc) bc.hidden = true;
     if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
     $("#video").srcObject = null;
   }
@@ -97,12 +111,14 @@
     $("#btn-objectif").hidden = cameras.length < 2;
   }
   async function preparerNatif() {
-    if (detecteurNatif !== null || !("BarcodeDetector" in window)) return;
+    if (detecteurNatif !== null) return;
+    if (!("BarcodeDetector" in window)) { detecteurNatif = false; diag.natif = "non"; return; }
     try {
       const dispo = await window.BarcodeDetector.getSupportedFormats();
       const voulus = ["code_128", "code_39", "data_matrix", "qr_code", "ean_13", "itf"].filter((f) => dispo.includes(f));
       detecteurNatif = voulus.length ? new window.BarcodeDetector({ formats: voulus }) : false;
     } catch (e) { detecteurNatif = false; }
+    diag.natif = detecteurNatif ? "oui" : "non";
   }
   async function analyser() {
     if (!flux || enCours) return;
@@ -111,12 +127,20 @@
     let texte = null;
     try {
       if (detecteurNatif) {
-        const codes = await detecteurNatif.detect(video);
-        if (codes.length) texte = codes[0].rawValue;
+        try {
+          // Certains navigateurs (ex. Samsung Internet) peuvent ne jamais répondre : délai max 700 ms.
+          const codes = await Promise.race([
+            detecteurNatif.detect(video),
+            new Promise((_, ko) => setTimeout(() => ko(new Error("délai dépassé")), 700))
+          ]);
+          if (codes.length) texte = codes[0].rawValue;
+        } catch (e) { diag.erreur = "natif : " + (e.message || e.name); detecteurNatif = false; diag.natif = "en panne"; }
       }
       if (!texte) texte = window.LectureCode.lireImageVideo(video);
-    } catch (e) { /* image suivante */ }
+      diag.images++;
+    } catch (e) { diag.erreur = e.message || e.name || String(e); }
     enCours = false;
+    afficherDiag();
     if (texte) { lu(texte); return; }
     if (flux) boucle = setTimeout(analyser, 150);
   }
@@ -136,11 +160,30 @@
       await listerCameras();
       await preparerNatif();
       analyser();
+      $("#btn-capturer").hidden = false;
     } catch (err) {
+      diag.erreur = err.message || err.name || String(err);
+      afficherDiag();
       info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Utilisez la photo ou saisissez le numéro.";
       arreterScan();
     }
   }
+  // Capturer : fige l'image de la caméra et la lit comme une photo.
+  $("#btn-capturer").addEventListener("click", async () => {
+    const v = $("#video");
+    if (!flux || !v.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    const etatPhoto = $("#etat-photo");
+    etatPhoto.hidden = false;
+    etatPhoto.textContent = "Lecture de l'image capturée…";
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
+    let texte = null;
+    try { texte = await window.LectureCode.lireCodeDansPhoto(blob); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
+    if (texte) { etatPhoto.hidden = true; lu(texte); }
+    else etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
+  });
   $("#btn-scan").addEventListener("click", demarrerScan);
   $("#btn-objectif").addEventListener("click", () => {
     if (!cameras.length) return;
