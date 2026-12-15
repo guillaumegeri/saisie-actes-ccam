@@ -19,7 +19,7 @@ L'exécutant n'est pas saisi : il sera attribué plus tard à partir du planning
 
 ## Liste des actes
 
-Les favoris sont dans `actes.js`. Les codes CCAM sont à compléter (à valider avec le DIM).
+Les favoris sont dans `actes.js`. Un acte peut porter plusieurs codes CCAM (ex. compliance pulmonaire : GFQP001 + YYYY058) ; l'export CSV donne alors une ligne par code.
 
 ## Tester
 

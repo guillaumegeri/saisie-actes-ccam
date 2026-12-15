@@ -28,6 +28,8 @@
     const jour = d.toLocaleDateString("fr-FR", { weekday: "long" });
     return jour.charAt(0).toUpperCase() + jour.slice(1) + " " + String(j).padStart(2, "0") + "/" + String(m).padStart(2, "0") + "/" + a;
   }
+  // Anciennes saisies : champ "code" unique.
+  function codesDe(s) { return s.codes || (s.code ? [s.code] : []); }
   function saisiesSejour(nda) { return lire().filter((s) => s.nda === nda && !s.annuleLe); }
 
   // ---------- Navigation ----------
@@ -153,7 +155,7 @@
       saisies.push({
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
         nda: etat.nda, date: date, nuit: etat.nuit,
-        acteId: id, code: a.code, libelle: a.libelle,
+        acteId: id, codes: (a.codes || []).slice(), libelle: a.libelle,
         saisiLe: maintenant, annuleLe: null
       });
     });
@@ -207,7 +209,7 @@
         lib.textContent = s.libelle;
         const code = document.createElement("span");
         code.className = "code";
-        code.textContent = s.annuleLe ? "Annulé" : (s.code || "code CCAM à définir");
+        code.textContent = s.annuleLe ? "Annulé" : (codesDe(s).join(" + ") || "code CCAM à définir");
         tx.append(lib, code);
         li.append(cr, tx);
         if (!s.annuleLe && compte[s.date + "|" + s.acteId] > 1) {
@@ -245,7 +247,9 @@
     const lignes = saisies
       .slice()
       .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
-      .map((s) => [s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, s.saisiLe, s.annuleLe || ""].map(champ).join(";"));
+      // Une ligne par code CCAM : un acte à deux codes donne deux lignes.
+      .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || ""].map(champ).join(";")));
     const csv = "﻿" + [entete.join(";")].concat(lignes).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
