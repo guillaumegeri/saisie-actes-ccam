@@ -46,9 +46,18 @@
     if (cible) aller(cible.dataset.aller);
   });
 
+  // Sécurité sur le numéro : seul un NDA au bon format ouvre un séjour. Les autres codes de
+  // l'étiquette (IPP, etc.) sont refusés et l'on invite à rescanner. Format modifiable ici.
+  const FORMAT_NDA = /^\d{6}$/;
+  const FORMAT_NDA_TEXTE = "6 chiffres";
+  function ndaValide(t) { return FORMAT_NDA.test(String(t == null ? "" : t).trim()); }
+  function messageRefus(t) {
+    return "Code lu « " + String(t).trim().slice(0, 30) + " » : ce n'est pas un NDA (" + FORMAT_NDA_TEXTE +
+      "). Rescannez en visant le code-barres du NDA, ou saisissez-le.";
+  }
   function ouvrirSejour(nda) {
     const propre = String(nda).trim();
-    if (!propre) return;
+    if (!ndaValide(propre)) return false;
     etat.nda = propre;
     etat.selection = new Map();
     etat.nuit = false;
@@ -64,7 +73,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v17";
+  const VERSION = "v18";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -125,7 +134,7 @@
     if (!flux || enCours) return;
     enCours = true;
     const video = $("#video");
-    let texte = null;
+    let texte = null, ignore = null;
     try {
       if (detecteurNatif) {
         try {
@@ -134,15 +143,21 @@
             detecteurNatif.detect(video),
             new Promise((_, ko) => setTimeout(() => ko(new Error("délai dépassé")), 700))
           ]);
-          if (codes.length) texte = codes[0].rawValue;
+          const bon = codes.find((c) => ndaValide(c.rawValue));
+          if (bon) texte = bon.rawValue; else if (codes.length) ignore = codes[0].rawValue;
         } catch (e) { diag.erreur = "natif : " + (e.message || e.name); detecteurNatif = false; diag.natif = "en panne"; }
       }
-      if (!texte) texte = window.LectureCode.lireImageVideo(video);
+      if (!texte) {
+        const t = window.LectureCode.lireImageVideo(video);
+        if (t && ndaValide(t)) texte = t; else if (t) ignore = t;
+      }
       diag.images++;
     } catch (e) { diag.erreur = e.message || e.name || String(e); }
     enCours = false;
     afficherDiag();
     if (texte) { lu(texte); return; }
+    // Autre code de l'étiquette (IPP…) : on le signale et on continue de scanner.
+    if (ignore) $("#scan-info").textContent = messageRefus(ignore);
     if (flux) boucle = setTimeout(analyser, 150);
   }
   // Chaque démarrage reçoit un numéro : si un autre démarrage (double appui, changement
@@ -197,7 +212,8 @@
     const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
     let texte = null;
     try { texte = await window.LectureCode.lireCodeDansPhoto(blob); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
-    if (texte) { etatPhoto.hidden = true; lu(texte); }
+    if (texte && !ndaValide(texte)) etatPhoto.textContent = messageRefus(texte);
+    else if (texte) { etatPhoto.hidden = true; lu(texte); }
     else etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
   });
   $("#btn-scan").addEventListener("click", demarrerScan);
@@ -231,6 +247,7 @@
     try { texte = await window.LectureCode.lireCodeDansPhoto(f); }
     catch (err) { etatPhoto.textContent = "Impossible d'ouvrir la photo (" + (err && err.message ? err.message : "erreur") + ")."; }
     e.target.value = "";
+    if (texte && !ndaValide(texte)) { etatPhoto.textContent = messageRefus(texte) + " Sur la photo, cadrez seulement ce code."; return; }
     if (texte) { etatPhoto.hidden = true; lu(texte); return; }
     if (etatPhoto.textContent === "Lecture de la photo…") {
       etatPhoto.textContent = "Code-barres non trouvé sur la photo. Reprenez-la de plus près, bien à plat et nette, ou saisissez le numéro.";
@@ -238,6 +255,13 @@
   });
   $("#form-nda").addEventListener("submit", (e) => {
     e.preventDefault();
+    const etatPhoto = $("#etat-photo");
+    if (!ndaValide($("#nda").value)) {
+      etatPhoto.textContent = "Le NDA doit comporter " + FORMAT_NDA_TEXTE + ". Vérifiez le numéro saisi.";
+      etatPhoto.hidden = false;
+      return;
+    }
+    etatPhoto.hidden = true;
     ouvrirSejour($("#nda").value);
   });
 

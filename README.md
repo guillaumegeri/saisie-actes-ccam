@@ -71,6 +71,11 @@ Trois façons de lire le numéro de dossier (NDA) :
 | **Prendre une photo de l'étiquette** | Solution la plus sûre : utilise l'appareil photo du téléphone (meilleure mise au point), ou une photo déjà prise. |
 | **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
+**Sécurité sur le numéro** : seul un numéro de **6 chiffres** est accepté. Si le scan lit un autre
+code de l'étiquette (par exemple le numéro à 9 chiffres), il est ignoré, un message l'indique et le
+scan continue : visez le bon code-barres. Une photo ou une saisie au mauvais format est refusée de
+même. Le format se règle dans `app.js` (constantes `FORMAT_NDA` et `FORMAT_NDA_TEXTE`).
+
 Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unité, le NDA suffit.
 
 ### Écran 2 : choisir les actes
