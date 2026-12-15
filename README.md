@@ -205,12 +205,13 @@ Sans les actes annulés, triée par NDA, date, puis jour avant nuit.
 | Colonne | Contenu |
 | --- | --- |
 | `nda`, `date`, `nuit_20h_8h`, `code_ccam`, `libelle` | Comme ci-dessus |
+| `libelle_ccam` | Libellé officiel du catalogue CCAM pour ce code (favoris compris) |
 | `executant` | Médecin du planning (vide sans planning) |
 | `controle` | `doublon ?` et/ou `executant a verifier` |
 | `saisi_par` | Initiales de l'utilisateur qui a saisi l'acte |
 
 ```
-"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Dr A";"";"GG"
+"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Échographie-doppler transthoracique du coeur…";"Dr A";"";"GG"
 ```
 
 ---

@@ -5,6 +5,18 @@
   const $ = (s) => document.querySelector(s);
   let saisies = [];   // lignes fusionnées (une par code CCAM)
   let planning = {};  // "AAAA-MM-JJ|jour" ou "|nuit" -> médecin
+  // Libellés officiels du catalogue CCAM (ccam.txt : code<TAB>libellé), pour chaque code exporté,
+  // y compris ceux des favoris (qui gardent leur nom court dans la colonne libelle).
+  let catalogue = null;
+  fetch("ccam.txt").then((r) => r.ok ? r.text() : "").then((t) => {
+    catalogue = new Map();
+    t.split("\n").forEach((l) => { const i = l.indexOf("\t"); if (i > 0) catalogue.set(l.slice(0, i), l.slice(i + 1)); });
+    rafraichir();
+  }).catch(() => { catalogue = new Map(); });
+  function libelleCcam(code) {
+    if (!catalogue) return "";
+    return catalogue.get(String(code || "").trim().toUpperCase()) || "code absent du catalogue";
+  }
 
   // ---------- Lecture CSV (séparateur ; ou , , guillemets doublés) ----------
   function parseCsv(texte) {
@@ -84,10 +96,10 @@
       const tr = document.createElement("tr");
       if (s.doublon) tr.className = "doublon";
       const controle = [s.doublon ? "Doublon ?" : "", s.verifExec ? "Exécutant à vérifier" : ""].filter(Boolean).join(" · ");
-      [s.nda, s.date.split("-").reverse().join("/"), s.nuit ? "Nuit" : "Jour", s.code, s.libelle, s.executant, controle, s.saisiPar].forEach((v, i) => {
+      [s.nda, s.date.split("-").reverse().join("/"), s.nuit ? "Nuit" : "Jour", s.code, s.libelle, libelleCcam(s.code), s.executant, controle, s.saisiPar].forEach((v, i) => {
         const td = document.createElement("td");
         td.textContent = v;
-        if ((i === 5 && s.verifExec) || (i === 6 && controle)) td.className = "verif";
+        if ((i === 6 && s.verifExec) || (i === 7 && controle)) td.className = "verif";
         tr.appendChild(td);
       });
       corps.appendChild(tr);
@@ -151,9 +163,9 @@
   // ---------- Export ----------
   $("#btn-export").addEventListener("click", () => {
     const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "executant", "controle", "saisi_par"];
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "libelle_ccam", "executant", "controle", "saisi_par"];
     const lignes = (window.__synthese || []).map((s) => [
-      s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, s.executant,
+      s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, libelleCcam(s.code), s.executant,
       [s.doublon ? "doublon ?" : "", s.verifExec ? "executant a verifier" : ""].filter(Boolean).join(" ; "),
       s.saisiPar
     ].map(champ).join(";"));
