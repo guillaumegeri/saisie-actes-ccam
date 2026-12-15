@@ -1,68 +1,263 @@
-# Saisie des actes CCAM – prototype
+# Saisie des actes CCAM
 
-Application web pour saisir au lit du patient les actes CCAM supplémentaires
-(réanimation, USIP, chirurgie), à partir du numéro de dossier (NDA) lu sur l'étiquette.
+Application pour saisir au lit du patient les **actes CCAM supplémentaires** réalisés en
+réanimation, USIP et chirurgie. Le médecin scanne l'étiquette du patient (numéro de dossier, NDA),
+touche les actes réalisés, indique la date et si c'était la nuit, puis envoie les saisies.
+Une page de synthèse fusionne les envois de tous les téléphones.
 
-**Prototype : données fictives uniquement.** Les saisies sont gardées dans le navigateur
-du téléphone (localStorage). Aucun nom de patient n'est saisi ni stocké.
+> **Prototype.** À utiliser avec des données fictives tant que le projet n'a pas été validé
+> avec le DIM, la DSI et le DPO de l'établissement (voir [Confidentialité](#7-confidentialité)).
 
-## Parcours
+Adresse : https://guillaumegeri.github.io/saisie-actes-ccam/
 
-1. **Scanner l'étiquette** (caméra du téléphone) ou saisir le NDA à la main.
-2. **Choisir les actes** : date (aujourd'hui par défaut), bouton « 20h – 8h » pour la nuit,
-   plusieurs actes touchés puis enregistrés en une fois. Alerte si un acte est déjà saisi le même jour.
-3. **Récapitulatif chronologique** du séjour : jour/nuit, repérage des doublons, annulation tracée,
-   export CSV (séjour ou toutes les saisies).
+---
 
-« Enregistrer » garde les actes dans le téléphone. Le bouton « Envoyer (n) » (accueil et
-récapitulatif) ouvre la feuille de partage du téléphone (mail, messagerie…) avec un CSV de toutes les
-saisies pas encore envoyées, tous patients confondus. Une saisie annulée après envoi repasse « à
-envoyer » pour transmettre l'annulation. Les saisies envoyées sont effacées du téléphone 7 jours après
-l'envoi (`DELAI_PURGE_JOURS` dans `app.js`) : le téléphone ne peut pas vérifier que le mail est
-réellement parti. Les fichiers reçus se fusionnent dans la page Synthèse. Préférer une messagerie sécurisée de santé (MSSanté) à un mail ordinaire.
+## Sommaire
 
-Un acte fait à 2h du matin prend la date du jour où il est réalisé, avec « nuit » coché.
-L'exécutant n'est pas saisi : il sera attribué plus tard à partir du planning des médecins.
+1. [Installer l'appli sur le téléphone](#1-installer-lappli-sur-le-téléphone)
+2. [Saisir des actes](#2-saisir-des-actes)
+3. [Envoyer les saisies](#3-envoyer-les-saisies)
+4. [Faire la synthèse](#4-faire-la-synthèse)
+5. [Format des fichiers](#5-format-des-fichiers)
+6. [Modifier la liste des actes](#6-modifier-la-liste-des-actes)
+7. [Confidentialité](#7-confidentialité)
+8. [En cas de problème](#8-en-cas-de-problème)
+9. [Limites et suite du projet](#9-limites-et-suite-du-projet)
+10. [Pour les développeurs](#10-pour-les-développeurs)
 
-## Synthèse (`synthese.html`)
+---
 
-Page à ouvrir sur un ordinateur, depuis le lien « Synthèse » de l'écran d'accueil :
+## 1. Installer l'appli sur le téléphone
 
-1. Charger les exports CSV de plusieurs téléphones : ils sont fusionnés, une ligne importée deux fois
-   n'est gardée qu'une fois, et les actes annulés sont écartés.
-2. Repérage des doublons : même NDA, même date, même code CCAM.
-3. Planning facultatif (`date;creneau;medecin`, créneau `jour` ou `nuit`) : l'exécutant est celui du
-   planning pour la date et le créneau saisis par le médecin, qui font foi. Une date absente du planning
-   est marquée « exécutant à vérifier ».
-4. Téléchargement de la synthèse en CSV.
+Pas besoin de store : l'appli s'installe depuis le navigateur (PWA). Une fois installée, elle a son
+icône « Actes CCAM », s'ouvre en plein écran et fonctionne **hors connexion** (seul l'envoi a
+besoin du réseau).
 
-Tout est traité dans le navigateur : aucun fichier n'est envoyé.
+**Samsung Internet**
+1. Ouvrir https://guillaumegeri.github.io/saisie-actes-ccam/
+2. Menu **≡** (en bas à droite) › **Ajouter page à** › **Écran d'accueil**.
 
-## Liste des actes
+**Chrome (Android)**
+1. Ouvrir la même adresse.
+2. Menu **⋮** › **Installer l'application** (ou « Ajouter à l'écran d'accueil »).
 
-Les favoris sont dans `actes.js`. Un acte peut porter plusieurs codes CCAM (ex. compliance pulmonaire : GFQP001 + YYYY058) ; l'export CSV donne alors une ligne par code.
+**Safari (iPhone)**
+1. Ouvrir la même adresse.
+2. Bouton **Partager** › **Sur l'écran d'accueil**.
 
-## Tester
+Au premier scan, le téléphone demande l'autorisation d'utiliser la caméra : accepter.
 
-Fichiers statiques, sans compilation. La caméra n'est accessible que sur une page servie
-en HTTPS (ou `localhost`). Sur un ordinateur : `python3 -m http.server 8000`, puis
-http://localhost:8000.
+---
 
-## Installer sur le téléphone
+## 2. Saisir des actes
 
-L'appli est une PWA : ouverte une fois dans le navigateur, elle peut être ajoutée à l'écran d'accueil
-(Samsung Internet : menu ≡ › « Ajouter page à » › « Écran d'accueil » ; Chrome : menu ⋮ ›
-« Installer l'application »). Elle s'ouvre alors en plein écran avec son icône et fonctionne hors
-connexion (`sw.js`).
+### Écran 1 : identifier le patient
 
-## Fichiers
+Trois façons de lire le numéro de dossier (NDA) :
 
-- `index.html`, `styles.css`, `app.js` : l'application
-- `actes.js` : la liste des actes favoris
-- `vendor/zxing-library.min.js` : lecture des codes-barres ([ZXing](https://github.com/zxing-js/library), licence MIT, v0.21.3)
+| Bouton | Quand l'utiliser |
+| --- | --- |
+| **Scanner l'étiquette** | Cas normal. Tenir le code-barres **à l'horizontale**, à 15–20 cm. Toucher l'image si elle est floue. |
+| **Capturer** (apparaît pendant le scan) | Si le scan ne réagit pas : fige l'image de la caméra et la lit comme une photo. |
+| **Prendre une photo de l'étiquette** | Solution la plus sûre : utilise l'appareil photo du téléphone (meilleure mise au point), ou une photo déjà prise. |
+| **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
-## Pour une mise en service réelle
+Aucun nom n'est saisi : seul le NDA est conservé. Pas besoin d'indiquer l'unité, le NDA suffit.
 
-À voir avec la DSI, le DIM et le DPO : hébergement sur un serveur de l'hôpital,
-authentification par l'annuaire de l'établissement, base de données serveur à la place du
-stockage dans le navigateur, journal d'audit.
+### Écran 2 : choisir les actes
+
+1. **Date** : aujourd'hui par défaut, modifiable.
+2. **20h – 8h** : à activer pour un acte de nuit. L'heure exacte n'est pas demandée.
+   Un acte fait à 2h du matin prend la date du jour où il est réalisé, avec « nuit » activé.
+3. **Toucher tous les actes réalisés** (plusieurs à la fois), puis **Enregistrer n actes**.
+
+Si un acte est déjà saisi le même jour pour ce séjour, il porte la mention « déjà saisi ce jour »
+et une alerte « Doublon possible » s'affiche avant l'enregistrement.
+
+### Écran 3 : récapitulatif du séjour
+
+- Tous les actes du séjour, **dans l'ordre chronologique**, regroupés par jour, avec « Jour » ou « Nuit ».
+- « Doublon ? » signale le même acte saisi deux fois le même jour.
+- **Annuler** retire un acte saisi par erreur (l'annulation est tracée, et transmise au prochain envoi).
+- **Patient suivant** ramène au scan.
+
+---
+
+## 3. Envoyer les saisies
+
+- **Enregistrer** garde les actes dans le téléphone, sans rien envoyer.
+- **Envoyer (n)** (accueil et récapitulatif) envoie en un seul fichier CSV **toutes** les saisies
+  pas encore envoyées, tous patients confondus. Le téléphone ouvre son menu de partage :
+  choisir la messagerie et le destinataire. On peut envoyer une fois en fin de garde.
+- Le compteur « Envoyer (n) » rappelle ce qui reste à envoyer ; « Tout est envoyé » quand c'est fait.
+- **Effacement automatique** : les saisies envoyées sont effacées du téléphone **7 jours après l'envoi**
+  (le téléphone ne peut pas vérifier que le message est réellement parti ; ce délai permet de
+  renvoyer en cas de problème).
+- Un acte **annulé après envoi** repasse « à envoyer » pour que l'annulation soit transmise.
+
+**Destinataire conseillé : une adresse de messagerie sécurisée de santé (MSSanté)**, plutôt qu'un
+mail ordinaire, puisque les fichiers contiennent des numéros de dossier.
+
+---
+
+## 4. Faire la synthèse
+
+Page **Synthèse** (lien en bas de l'écran d'accueil, ou
+https://guillaumegeri.github.io/saisie-actes-ccam/synthese.html), à ouvrir **sur un ordinateur** :
+
+1. **Exports des téléphones** : sélectionner d'un coup tous les fichiers CSV reçus.
+   - Ils sont fusionnés ; un même fichier reçu deux fois n'est compté qu'une fois.
+   - Les actes annulés sont écartés (y compris quand l'annulation arrive dans un envoi ultérieur).
+   - Les doublons (même NDA, même date, même code) sont signalés « Doublon ? ».
+2. **Planning** (facultatif) : un fichier CSV pour remplir automatiquement l'exécutant.
+3. **Télécharger la synthèse (CSV)**.
+
+Tout est traité dans le navigateur : **aucun fichier n'est envoyé sur Internet**.
+
+### Format du planning
+
+Un fichier CSV (séparateur `;` ou `,`) avec trois colonnes :
+
+```
+date;creneau;medecin
+15/12/2026;jour;Dr A
+15/12/2026;nuit;Dr B
+```
+
+- `date` : `15/12/2026` ou `2026-12-15`.
+- `creneau` : `jour` ou `nuit`.
+- La date et le créneau saisis par le médecin font foi : un acte « 15/12, nuit » est attribué au
+  médecin de la ligne `15/12/2026;nuit`. Le planning doit donc dater les nuits de la même façon.
+- Un acte dont la date n'est pas dans le planning est marqué « exécutant à vérifier ».
+
+---
+
+## 5. Format des fichiers
+
+Fichiers **CSV**, séparateur `;`, encodage UTF-8 (s'ouvrent directement dans Excel).
+**Une ligne par code CCAM** : un acte à deux codes (ex. compliance pulmonaire) donne deux lignes.
+
+### Envoi depuis le téléphone
+
+| Colonne | Contenu |
+| --- | --- |
+| `nda` | Numéro de dossier |
+| `date` | Date de l'acte (AAAA-MM-JJ) |
+| `nuit_20h_8h` | `oui` ou `non` |
+| `code_ccam` | Code CCAM |
+| `libelle` | Libellé de l'acte |
+| `saisi_le` | Date et heure d'enregistrement (traçabilité) |
+| `annule_le` | Date et heure d'annulation, vide sinon |
+
+```
+"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";""
+"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";""
+```
+
+### Synthèse
+
+Sans les actes annulés, triée par NDA, date, puis jour avant nuit.
+
+| Colonne | Contenu |
+| --- | --- |
+| `nda`, `date`, `nuit_20h_8h`, `code_ccam`, `libelle` | Comme ci-dessus |
+| `executant` | Médecin du planning (vide sans planning) |
+| `controle` | `doublon ?` et/ou `executant a verifier` |
+
+```
+"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Dr A";""
+```
+
+---
+
+## 6. Modifier la liste des actes
+
+La liste des actes proposés est dans [`actes.js`](actes.js), commune aux trois secteurs.
+Elle se modifie directement sur GitHub (icône crayon), sans rien installer :
+
+```js
+{
+  famille: "Actes fréquents",
+  actes: [
+    { id: "ett", libelle: "Échocardiographie transthoracique (ETT)", codes: ["DZQM005"] },
+    { id: "compliance", libelle: "Compliance pulmonaire", codes: ["GFQP001", "YYYY058"] }
+  ]
+}
+```
+
+- `id` : identifiant court et **unique** ; ne plus le changer une fois des saisies faites.
+- `libelle` : texte affiché sur le bouton.
+- `codes` : un ou plusieurs codes CCAM, enregistrés ensemble en un seul clic.
+- Pour une nouvelle famille (ex. « Abords vasculaires »), copier un bloc `{ famille: …, actes: [ … ] }`.
+- Faire valider les codes par le DIM.
+
+La mise à jour arrive sur les téléphones à la prochaine ouverture avec du réseau.
+
+---
+
+## 7. Confidentialité
+
+- **Aucune donnée d'identité** : seul le NDA est saisi et stocké, jamais le nom, la date de
+  naissance ou un diagnostic. Pas de champ de texte libre.
+- **Stockage local** : les saisies restent dans le téléphone (stockage du navigateur) jusqu'à
+  l'envoi, puis sont effacées 7 jours après. Aucun serveur ne reçoit de données : GitHub sert
+  uniquement les fichiers de l'appli.
+- **Photos** : la photo de l'étiquette sert seulement à lire le code ; elle n'est pas conservée
+  par l'appli (elle peut rester dans la galerie si elle a été prise avec l'appareil photo).
+- **Envoi** : par le menu de partage du téléphone ; privilégier **MSSanté**.
+- **Synthèse** : calculée dans le navigateur, rien n'est envoyé.
+- Un NDA reste une **donnée de santé pseudonymisée** au sens du RGPD. Avant tout usage avec de
+  vrais patients : en parler au **DPO** (registre des traitements, analyse d'impact), à la **DSI**
+  et au **RSSI** (téléphones utilisés, messagerie) et au **DIM**.
+
+---
+
+## 8. En cas de problème
+
+| Problème | Solution |
+| --- | --- |
+| Le scan ne réagit pas | Bouton **Capturer**, ou **Prendre une photo de l'étiquette**. Vérifier la ligne de diagnostic sous le viseur (version, images analysées, erreur). |
+| Image floue | Reculer à 15–20 cm, toucher l'image ; essayer **⟲ Objectif** s'il apparaît. |
+| Ancienne version affichée | Fermer et rouvrir l'appli avec du réseau ; la ligne de diagnostic indique la version. |
+| « Caméra inaccessible » | Autoriser la caméra pour le site dans les réglages du navigateur. |
+| Rien à envoyer | « Tout est envoyé » : les saisies sont déjà parties. |
+| Changement de téléphone | Envoyer d'abord les saisies : elles ne passent pas d'un téléphone à l'autre. |
+
+Le scan en direct est moins fiable sur **Samsung Internet** que sur **Chrome** ; la photo fonctionne sur les deux.
+
+---
+
+## 9. Limites et suite du projet
+
+**Limites actuelles**
+- Les saisies vivent dans chaque téléphone jusqu'à l'envoi ; pas de base commune.
+- Pas d'identification du médecin dans l'appli (l'exécutant vient du planning).
+- L'envoi dépend du médecin (bouton Envoyer) et de la messagerie choisie.
+
+**Pistes**
+- **Appli Android (APK)** emballant la même appli, si l'installation depuis le navigateur ne suffit pas.
+- **Serveur interne à l'hôpital** (avec la DSI) : base de données commune, connexion par l'annuaire
+  de l'établissement, envoi automatique, plus de fichiers à fusionner.
+- Liste d'actes complète validée avec le DIM, format de synthèse adapté au circuit PMSI.
+
+---
+
+## 10. Pour les développeurs
+
+Fichiers statiques, sans compilation ni dépendance à installer.
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html`, `styles.css`, `app.js` | Appli de saisie (3 écrans) |
+| `lecture.js` | Lecture des codes-barres (photo et vidéo) |
+| `actes.js` | Liste des actes |
+| `synthese.html`, `synthese.js` | Page de synthèse |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Installation (PWA) et hors connexion |
+| `vendor/zxing-library.min.js` | [ZXing](https://github.com/zxing-js/library) v0.21.3, licence MIT |
+
+- Tester en local : `python3 -m http.server 8000` puis http://localhost:8000 (la caméra exige HTTPS ou `localhost`).
+- Publication : GitHub Pages, branche `main`, dossier racine.
+- Après une modification, incrémenter la version (`?v=` dans `index.html`, `VERSION` dans `app.js`,
+  `CACHE` dans `sw.js`) pour que les téléphones prennent la nouvelle version.
+- Délai d'effacement : `DELAI_PURGE_JOURS` dans `app.js`.
+- Données du téléphone : `localStorage`, clé `ccam-saisies-v1`.
