@@ -91,3 +91,4 @@ body.scan-actif .viseur { height: 68dvh; }
 
 /* Numéro de dossier lu par OCR, à vérifier avant validation */
 #form-nda.a-verifier input#nda { border: 2px solid var(--accent); background: #EEF7FB; font-weight: 700; }
+.bouton-photo-principal { flex: 0 0 auto; min-height: 72px; font-size: 19px; }

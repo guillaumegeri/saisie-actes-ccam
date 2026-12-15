@@ -66,9 +66,9 @@ Trois façons de lire le numéro de dossier (NDA) :
 
 | Bouton | Quand l'utiliser |
 | --- | --- |
-| **Scanner l'étiquette** | Cas normal. Tenir le code-barres **à l'horizontale**, à 15–20 cm. Toucher l'image si elle est floue. |
+| **📷 Photo de l'étiquette** (bouton principal) | Cas normal : ouvre l'appareil photo du téléphone (mise au point nette). Le numéro de dossier imprimé est lu sur la photo. |
+| **Scanner en direct** | Alternative. Tenir le code-barres **à l'horizontale**, à 15–20 cm. Toucher l'image si elle est floue. |
 | **Capturer** (apparaît pendant le scan) | Si le scan ne réagit pas : fige l'image de la caméra et la lit comme une photo. |
-| **Prendre une photo de l'étiquette** | Solution la plus sûre : utilise l'appareil photo du téléphone (meilleure mise au point), ou une photo déjà prise. |
 | **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
 **Numéro de dossier imprimé (lecture du texte)** : le code-barres de l'étiquette ne contient que

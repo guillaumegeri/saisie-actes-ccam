@@ -39,7 +39,7 @@
     if (nom === "actes") afficherActes();
     if (nom === "recap") afficherRecap();
     majBoutonsEnvoi();
-    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; $("#form-nda").classList.remove("a-verifier"); setTimeout(scanAuto, 0); }
+    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; $("#form-nda").classList.remove("a-verifier"); }
   }
   document.addEventListener("click", (e) => {
     const cible = e.target.closest("[data-aller]");
@@ -166,9 +166,10 @@
   // ou avec le lecteur natif du navigateur quand il existe (Chrome Android).
   let flux = null, boucle = null, enCours = false;
   let cameras = [];      // caméras arrière disponibles
+  let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v23";
+  const VERSION = "v24";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -186,6 +187,7 @@
     if (boucle) { clearTimeout(boucle); boucle = null; }
     enCours = false;
     document.body.classList.remove("scan-actif");
+    const vis = document.querySelector(".viseur"); if (vis) vis.hidden = true;
     const bc = document.getElementById("btn-capturer"); if (bc) bc.hidden = true;
     if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
     $("#video").srcObject = null;
@@ -214,6 +216,12 @@
       const video = tous.filter((d) => d.kind === "videoinput");
       const arriere = video.filter((d) => !/front|avant|user|facetime/i.test(d.label));
       cameras = arriere.length ? arriere : video;
+      // Android : « camera2 0 » est en général l'objectif principal (le mieux mis au point de près).
+      if (indexCamera < 0) {
+        const principal = cameras.findIndex((d) => /camera2 0\b|camera 0\b/i.test(d.label));
+        const actuel = piste() && piste().getSettings ? piste().getSettings().deviceId : null;
+        if (principal >= 0 && cameras[principal].deviceId !== actuel) { indexCamera = principal; basculerPrincipal = true; }
+      }
     } catch (e) { cameras = []; }
     $("#btn-objectif").hidden = cameras.length < 2;
   }
@@ -278,6 +286,7 @@
     prechargerOcr();
     diag.erreur = "";
     document.body.classList.add("scan-actif");
+    $(".viseur").hidden = false;
     $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
     info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
     // Plusieurs essais : certains téléphones (1re autorisation caméra, Samsung Internet) renvoient
@@ -313,6 +322,7 @@
         if (jeton !== jetonScan) return;
         await reglerCamera();
         await listerCameras();
+        if (basculerPrincipal) { basculerPrincipal = false; demarrerScan(); return; }
         await preparerNatif();
         diag.erreur = i ? "démarrage au " + (i + 1) + "e essai" : "";
         analyser();
