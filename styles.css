@@ -78,3 +78,8 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; bac
 /* Choix de l'utilisateur (initiales) */
 .ligne-utilisateur { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; }
 .ligne-utilisateur select { flex: 1; min-height: 44px; padding: 6px 10px; border: 1px solid var(--bord); border-radius: 12px; font: inherit; font-size: 16px; background: var(--carte); }
+
+/* Paramètres */
+#form-params { display: flex; flex-direction: column; gap: 8px; }
+.champ-param { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: 12px; font: inherit; font-size: 16px; background: var(--carte); }
+#form-params .btn { margin-top: 12px; }

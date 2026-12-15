@@ -5,7 +5,7 @@
 
   const CLE = "ccam-saisies-v1";
   const $ = (sel) => document.querySelector(sel);
-  const ecrans = { scan: $("#ecran-scan"), actes: $("#ecran-actes"), recap: $("#ecran-recap") };
+  const ecrans = { scan: $("#ecran-scan"), actes: $("#ecran-actes"), recap: $("#ecran-recap"), params: $("#ecran-params") };
 
   const etat = { nda: "", selection: new Map(), nuit: false };
 
@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v14";
+  const VERSION = "v15";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -544,41 +544,53 @@
     }
   }
   function nonPartagees() { return lire().filter((x) => !x.partageLe); }
-  // Envoi par mail : l'adresse est demandée une seule fois, puis « Envoyer » ouvre directement la
-  // messagerie avec destinataire, objet et saisies (en texte CSV dans le corps du mail : un lien
-  // mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
-  // Adresse imposée (pas de saisie par l'utilisateur).
-  const DESTINATAIRE = "adresse@exemple.fr";
-  // Utilisateur du téléphone : initiales choisies une fois dans la liste, inscrites dans chaque
-  // saisie, l'objet du mail et les fichiers (colonne saisi_par).
+  // Paramètres du téléphone : initiales (liste fixe) et adresse d'envoi. Demandés à la première
+  // ouverture, modifiables ensuite dans l'écran Paramètres. Les initiales sont inscrites dans
+  // chaque saisie (colonne saisi_par), l'objet du mail et le nom du fichier.
+  // Envoi : « Envoyer » ouvre la messagerie avec destinataire, objet et saisies en texte CSV dans le
+  // corps (un lien mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
   const UTILISATEURS = ["GG", "PE", "LNG", "DL", "MB", "JCD", "OB"];
-  const CLE_UTIL = "ccam-utilisateur";
+  const CLE_UTIL = "ccam-utilisateur", CLE_DEST = "ccam-destinataire";
+  const ADRESSE_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function utilisateur() { const u = localStorage.getItem(CLE_UTIL) || ""; return UTILISATEURS.includes(u) ? u : ""; }
-  // Sans initiales, rien n'est enregistré ni envoyé : le choix s'affiche sur place (la sélection
-  // d'actes en cours est conservée).
-  function exigerUtilisateur() {
-    if (utilisateur()) return true;
-    const ici = ecrans.actes.hidden ? $("#utilisateur") : $("#utilisateur-actes");
-    $("#ligne-util-actes").hidden = ecrans.actes.hidden;
-    alert("Choisissez d'abord vos initiales dans la liste « Utilisateur ».");
-    ici.focus();
+  function destinataire() { const a = localStorage.getItem(CLE_DEST) || ""; return ADRESSE_OK.test(a) ? a : ""; }
+  let retourParams = "scan";
+  function ouvrirParams(premiere) {
+    const visible = Object.keys(ecrans).find((k) => !ecrans[k].hidden && k !== "params");
+    retourParams = visible || "scan";
+    $("#utilisateur").value = utilisateur();
+    $("#destinataire-saisie").value = destinataire();
+    $("#params-intro").hidden = !premiere;
+    $("#params-erreur").hidden = true;
+    aller("params");
+  }
+  // Sans initiales ou sans adresse, rien n'est enregistré ni envoyé : les Paramètres s'ouvrent
+  // (la sélection d'actes en cours est conservée, on y revient après).
+  function exigerParams() {
+    if (utilisateur() && destinataire()) return true;
+    ouvrirParams(true);
     return false;
   }
-  (function initUtilisateur() {
-    const sels = document.querySelectorAll(".choix-utilisateur");
-    sels.forEach((sel) => {
-      UTILISATEURS.forEach((u) => { const o = document.createElement("option"); o.value = u; o.textContent = u; sel.appendChild(o); });
-      sel.value = utilisateur();
-      sel.addEventListener("change", () => {
-        localStorage.setItem(CLE_UTIL, sel.value);
-        sels.forEach((x) => { x.value = sel.value; });
-        if (utilisateur()) $("#ligne-util-actes").hidden = true;
-      });
+  const exigerUtilisateur = exigerParams;
+  (function initParams() {
+    const sel = $("#utilisateur");
+    UTILISATEURS.forEach((u) => { const o = document.createElement("option"); o.value = u; o.textContent = u; sel.appendChild(o); });
+    $("#ouvrir-params").addEventListener("click", () => ouvrirParams(false));
+    $("#fermer-params").addEventListener("click", () => aller(retourParams));
+    $("#form-params").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = $("#utilisateur").value, a = $("#destinataire-saisie").value.trim();
+      const err = !UTILISATEURS.includes(u) ? "Choisissez vos initiales." : !ADRESSE_OK.test(a) ? "Adresse mail invalide." : "";
+      if (err) { $("#params-erreur").textContent = err; $("#params-erreur").hidden = false; return; }
+      localStorage.setItem(CLE_UTIL, u);
+      localStorage.setItem(CLE_DEST, a);
+      majDestinataire();
+      aller(retourParams);
     });
   })();
   function majDestinataire() {
-    const el = $("#destinataire");
-    if (el) el.textContent = "Envoi à " + DESTINATAIRE;
+    const el = $("#resume-params");
+    if (el) el.textContent = utilisateur() && destinataire() ? utilisateur() + " · envoi à " + destinataire() : "Paramètres à compléter";
   }
   function texteMail(saisies) {
     const net = (v) => String(v == null ? "" : v).replace(/[;\r\n]/g, " ");
@@ -591,7 +603,7 @@
   function envoyer() {
     const n = nonPartagees();
     if (!n.length || !exigerUtilisateur()) return;
-    const adr = DESTINATAIRE;
+    const adr = destinataire();
     const corps = texteMail(n);
     const objet = "Actes CCAM - " + utilisateur() + " - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
     const lien = "mailto:" + adr + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
@@ -631,4 +643,5 @@
   purger();
   majDestinataire();
   aller("scan");
+  if (!utilisateur() || !destinataire()) ouvrirParams(true); // première ouverture
 })();

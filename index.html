@@ -8,24 +8,23 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
   <section id="ecran-scan" class="ecran">
     <header class="barre">
       <h1>Saisie des actes</h1>
+      <button class="lien" type="button" id="ouvrir-params">⚙ Paramètres</button>
     </header>
     <main class="contenu">
-      <label class="ligne-utilisateur">Utilisateur
-        <select id="utilisateur" class="choix-utilisateur"><option value="">— choisir ses initiales —</option></select>
-      </label>
+      <p id="resume-params" class="note"></p>
       <div class="viseur">
         <video id="video" playsinline muted></video>
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v14</p>
+      <p id="diag" class="note" style="font-size: 11px">v15</p>
       <div class="ligne-champ">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner l'étiquette</button>
         <button id="btn-capturer" class="btn btn-secondaire" type="button" hidden>Capturer</button>
@@ -45,9 +44,28 @@
         </div>
       </form>
       <button class="btn btn-secondaire btn-envoyer" type="button" disabled>Tout est envoyé</button>
-      <p class="note"><span id="destinataire"></span> · <button id="envoyer-fichier" class="lien" type="button" style="margin-left:0">envoyer en pièce jointe</button></p>
+      <p class="note"><button id="envoyer-fichier" class="lien" type="button" style="margin-left:0">envoyer en pièce jointe</button></p>
       <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés sont effacés du téléphone 7 jours après l'envoi.</p>
       <p class="note"><button id="btn-export" class="lien" type="button">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse</a></p>
+    </main>
+  </section>
+
+  <!-- Paramètres : demandés à la première ouverture, modifiables ensuite -->
+  <section id="ecran-params" class="ecran" hidden>
+    <header class="barre">
+      <button class="retour" type="button" id="fermer-params" aria-label="Retour">‹</button>
+      <h1>Paramètres</h1>
+    </header>
+    <main class="contenu">
+      <p id="params-intro" class="note" hidden>Première utilisation : indiquez vos initiales et l'adresse mail à laquelle envoyer les saisies. Vous pourrez les changer ici à tout moment.</p>
+      <form id="form-params" class="ligne">
+        <label class="etiquette" for="utilisateur">Vos initiales</label>
+        <select id="utilisateur" class="champ-param" required><option value="">— choisir —</option></select>
+        <label class="etiquette" for="destinataire-saisie">Adresse d'envoi des saisies (MSSanté conseillée)</label>
+        <input id="destinataire-saisie" class="champ-param" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="nom@hopital.fr" required>
+        <p id="params-erreur" class="alerte" role="alert" hidden></p>
+        <button class="btn btn-principal" type="submit">Enregistrer</button>
+      </form>
     </main>
   </section>
 
@@ -80,9 +98,6 @@
       <div id="selection-attente" class="attente" hidden></div>
     </main>
     <footer class="pied">
-      <label id="ligne-util-actes" class="ligne-utilisateur" hidden>Utilisateur
-        <select id="utilisateur-actes" class="choix-utilisateur"><option value="">— choisir ses initiales —</option></select>
-      </label>
       <div id="alerte-doublon" class="alerte" role="alert" hidden></div>
       <button id="btn-enregistrer" class="btn btn-principal" disabled>Sélectionnez un ou plusieurs actes</button>
     </footer>
@@ -106,9 +121,9 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=14"></script>
-  <script src="actes.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="lecture.js?v=15"></script>
+  <script src="actes.js?v=15"></script>
+  <script src="app.js?v=15"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>

@@ -53,11 +53,13 @@ Au premier scan, le téléphone demande l'autorisation d'utiliser la caméra : a
 
 ### Écran 1 : identifier le patient
 
-**Utilisateur** (en haut) : chaque médecin choisit ses initiales une fois sur son téléphone
-(GG, PE, LNG, DL, MB, JCD, OB). Elles sont mémorisées et inscrites dans chaque saisie, dans l'objet
-du mail (« Actes CCAM - LNG - … ») et dans le nom du fichier. Sans initiales, l'appli refuse
-d'enregistrer ou d'envoyer et affiche la liste sur place. La liste se modifie dans `app.js`
-(constante `UTILISATEURS`).
+**Paramètres** : à la première ouverture, l'appli demande les **initiales** de l'utilisateur
+(liste GG, PE, LNG, DL, MB, JCD, OB) et l'**adresse mail d'envoi**. Les deux sont mémorisés sur le
+téléphone et se changent ensuite avec « ⚙ Paramètres » en haut de l'écran d'accueil (rappelés
+sous le titre). Les initiales sont inscrites dans chaque saisie, dans l'objet du mail
+(« Actes CCAM - LNG - … ») et dans le nom du fichier. Sans initiales ou sans adresse, l'appli
+ouvre les Paramètres au lieu d'enregistrer ou d'envoyer ; les actes cochés restent sélectionnés.
+La liste des initiales se modifie dans `app.js` (constante `UTILISATEURS`).
 
 Trois façons de lire le numéro de dossier (NDA) :
 
@@ -105,8 +107,7 @@ saisi ce jour-là, ou coché deux fois le même jour (jour et nuit).
 - **Enregistrer** garde les actes dans le téléphone, sans rien envoyer.
 - **Envoyer (n)** (accueil et récapitulatif) envoie **toutes** les saisies pas encore envoyées,
   tous patients confondus. On peut envoyer une fois en fin de garde.
-  - L'**adresse de destination est imposée** dans l'appli (constante `DESTINATAIRE` dans `app.js`,
-    affichée sous le bouton) : l'utilisateur ne la saisit pas. Pour la changer, modifier cette ligne.
+  - L'**adresse de destination** est celle des Paramètres (demandée à la première ouverture).
   - « Envoyer » ouvre directement la messagerie du téléphone avec le destinataire, l'objet
     et les saisies **dans le corps du mail** (texte CSV) : il n'y a plus qu'à appuyer sur Envoyer.
     Un lien mail ne permet pas de joindre un fichier, d'où le texte dans le corps.
