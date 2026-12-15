@@ -14,6 +14,11 @@ du téléphone (localStorage). Aucun nom de patient n'est saisi ni stocké.
 3. **Récapitulatif chronologique** du séjour : jour/nuit, repérage des doublons, annulation tracée,
    export CSV (séjour ou toutes les saisies).
 
+À chaque enregistrement, la feuille de partage du téléphone s'ouvre avec un CSV des actes qui
+viennent d'être saisis (mail, messagerie…). Si le partage est annulé, le récapitulatif signale les
+saisies non partagées avec un bouton « Partager maintenant ». Les fichiers reçus se fusionnent
+dans la page Synthèse. Préférer une messagerie sécurisée de santé (MSSanté) à un mail ordinaire.
+
 Un acte fait à 2h du matin prend la date du jour où il est réalisé, avec « nuit » coché.
 L'exécutant n'est pas saisi : il sera attribué plus tard à partir du planning des médecins.
 

@@ -150,22 +150,25 @@
     if (!date || etat.selection.size === 0) return;
     const saisies = lire();
     const maintenant = new Date().toISOString();
+    const nouvelles = [];
     etat.selection.forEach((id) => {
       const a = actesParId[id];
-      saisies.push({
+      nouvelles.push({
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
         nda: etat.nda, date: date, nuit: etat.nuit,
         acteId: id, codes: (a.codes || []).slice(), libelle: a.libelle,
-        saisiLe: maintenant, annuleLe: null
+        saisiLe: maintenant, annuleLe: null, partageLe: null
       });
     });
-    ecrire(saisies);
+    ecrire(saisies.concat(nouvelles));
     const k = etat.selection.size;
     etat.selection = new Set();
     const conf = $("#confirmation");
     conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
     conf.hidden = false;
     aller("recap");
+    // Partage immédiat des actes enregistrés (mail, messagerie…), pour n'en perdre aucun.
+    partager(nouvelles, "actes-" + etat.nda + "-" + maintenant.slice(0, 16).replace(/[-:T]/g, "") + ".csv");
   });
 
   // ---------- Écran 3 : récapitulatif ----------
@@ -181,6 +184,19 @@
 
     const zone = $("#liste-recap");
     zone.replaceChildren();
+    const enAttente = nonPartagees();
+    if (enAttente.length) {
+      const av = document.createElement("div");
+      av.className = "alerte";
+      av.textContent = enAttente.length + (enAttente.length > 1 ? " saisies n'ont pas été partagées. " : " saisie n'a pas été partagée. ");
+      const b = document.createElement("button");
+      b.className = "btn btn-secondaire";
+      b.style.marginTop = "8px"; b.style.width = "100%";
+      b.textContent = "Partager maintenant";
+      b.addEventListener("click", () => partager(nonPartagees(), "actes-non-partages-" + aujourdHui() + ".csv"));
+      av.appendChild(b);
+      zone.appendChild(av);
+    }
     if (toutes.length === 0) {
       const p = document.createElement("p");
       p.className = "vide";
@@ -241,7 +257,7 @@
   }
 
   // ---------- Export CSV ----------
-  function exporter(saisies, nomFichier) {
+  function csvDe(saisies) {
     const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le"];
     const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
     const lignes = saisies
@@ -250,13 +266,43 @@
       // Une ligne par code CCAM : un acte à deux codes donne deux lignes.
       .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
         [s.nda, s.date, s.nuit ? "oui" : "non", code, s.libelle, s.saisiLe, s.annuleLe || ""].map(champ).join(";")));
-    const csv = "﻿" + [entete.join(";")].concat(lignes).join("\r\n");
+    return "\uFEFF" + [entete.join(";")].concat(lignes).join("\r\n");
+  }
+  function telecharger(csv, nomFichier) {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url; a.download = nomFichier;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function exporter(saisies, nomFichier) { telecharger(csvDe(saisies), nomFichier); }
+
+  // Partage par la feuille de partage du téléphone. Les saisies partagées sont marquées,
+  // celles qui ne l'ont pas été restent signalées dans le récapitulatif.
+  function marquerPartagees(ids) {
+    const quand = new Date().toISOString();
+    const tout = lire();
+    tout.forEach((x) => { if (ids.has(x.id)) x.partageLe = quand; });
+    ecrire(tout);
+  }
+  function partager(saisies, nomFichier) {
+    if (!saisies.length) return;
+    const csv = csvDe(saisies);
+    const ids = new Set(saisies.map((x) => x.id));
+    const fichier = new File([csv], nomFichier, { type: "text/csv" });
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      navigator.share({ files: [fichier], title: "Actes saisis", text: "Actes CCAM saisis (" + saisies.length + ")" })
+        .then(() => { marquerPartagees(ids); if (!ecrans.recap.hidden) afficherRecap(); })
+        .catch(() => { if (!ecrans.recap.hidden) afficherRecap(); });
+    } else {
+      // Navigateur sans partage de fichiers : téléchargement, à envoyer ensuite.
+      telecharger(csv, nomFichier);
+      marquerPartagees(ids);
+      if (!ecrans.recap.hidden) afficherRecap();
+    }
+  }
+  function nonPartagees() { return lire().filter((x) => !x.partageLe); }
+
   $("#btn-export").addEventListener("click", () => exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"));
   $("#btn-export-sejour").addEventListener("click", () => exporter(lire().filter((s) => s.nda === etat.nda), "sejour-" + etat.nda + ".csv"));
 
