@@ -21,6 +21,12 @@
         <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
       </div>
       <button id="btn-scan" class="btn btn-principal">Scanner l'étiquette</button>
+      <div class="ligne-champ">
+        <label class="btn btn-secondaire bouton-photo">Prendre une photo de l'étiquette
+          <input id="photo" type="file" accept="image/*" capture="environment" class="visuellement-cache">
+        </label>
+        <button id="btn-objectif" class="btn btn-secondaire" type="button" hidden aria-label="Changer d'objectif">⟲ Objectif</button>
+      </div>
       <form id="form-nda" class="ligne">
         <label for="nda" class="etiquette">Ou saisir le numéro de dossier</label>
         <div class="ligne-champ">

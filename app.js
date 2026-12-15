@@ -59,33 +59,120 @@
 
   // ---------- Écran 1 : scan ----------
   let lecteur = null;
+  let cameras = [];      // caméras arrière disponibles
+  let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
+  function nouveauLecteur() {
+    const hints = new Map();
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+      ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.DATA_MATRIX,
+      ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.ITF
+    ]);
+    return new ZXing.BrowserMultiFormatReader(hints, 200);
+  }
   function arreterScan() {
     if (lecteur) { lecteur.reset(); lecteur = null; }
   }
-  $("#btn-scan").addEventListener("click", async () => {
+  function lu(texte) {
+    if (navigator.vibrate) navigator.vibrate(80);
+    arreterScan();
+    $("#scan-info").textContent = "Lu : " + texte;
+    ouvrirSejour(texte);
+  }
+  function piste() {
+    const flux = $("#video").srcObject;
+    return flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
+  }
+  // Mise au point continue et léger zoom quand le navigateur le permet (surtout Android) :
+  // le zoom permet de tenir le téléphone plus loin, à une distance où la mise au point se fait.
+  async function reglerCamera() {
+    const p = piste();
+    if (!p || !p.getCapabilities) return;
+    const cap = p.getCapabilities();
+    const avance = {};
+    if (cap.focusMode && cap.focusMode.includes("continuous")) avance.focusMode = "continuous";
+    if (cap.zoom) avance.zoom = Math.min(cap.zoom.max, Math.max(cap.zoom.min, 2));
+    if (Object.keys(avance).length) { try { await p.applyConstraints({ advanced: [avance] }); } catch (e) { /* ignoré */ } }
+  }
+  async function listerCameras() {
+    try {
+      const tous = await navigator.mediaDevices.enumerateDevices();
+      const video = tous.filter((d) => d.kind === "videoinput");
+      const arriere = video.filter((d) => !/front|avant|user|facetime/i.test(d.label));
+      cameras = arriere.length ? arriere : video;
+    } catch (e) { cameras = []; }
+    $("#btn-objectif").hidden = cameras.length < 2;
+  }
+  async function demarrerScan() {
     const info = $("#scan-info");
     if (!window.ZXing) { info.textContent = "Lecteur indisponible : saisissez le numéro."; return; }
     arreterScan();
-    lecteur = new ZXing.BrowserMultiFormatReader();
-    info.textContent = "Recherche du code-barres…";
+    lecteur = nouveauLecteur();
+    info.textContent = "Tenez le téléphone à 15–20 cm de l'étiquette. Touchez l'image pour faire la mise au point.";
+    const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    if (indexCamera >= 0 && cameras[indexCamera]) video.deviceId = { exact: cameras[indexCamera].deviceId };
+    else video.facingMode = { ideal: "environment" };
     try {
-      await lecteur.decodeFromConstraints(
-        { video: { facingMode: "environment" } },
-        $("#video"),
-        (resultat) => {
-          if (resultat) {
-            if (navigator.vibrate) navigator.vibrate(80);
-            const texte = resultat.getText();
-            arreterScan();
-            info.textContent = "Lu : " + texte;
-            ouvrirSejour(texte);
-          }
-        }
-      );
+      await lecteur.decodeFromConstraints({ video }, $("#video"), (resultat) => { if (resultat) lu(resultat.getText()); });
+      await reglerCamera();
+      await listerCameras();
     } catch (err) {
-      info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Saisissez le numéro.";
+      info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Utilisez la photo ou saisissez le numéro.";
       arreterScan();
     }
+  }
+  $("#btn-scan").addEventListener("click", demarrerScan);
+  $("#btn-objectif").addEventListener("click", () => {
+    if (!cameras.length) return;
+    indexCamera = (indexCamera + 1) % cameras.length;
+    demarrerScan();
+  });
+  // Toucher l'image : nouvelle mise au point (si le navigateur le permet).
+  $(".viseur").addEventListener("click", async () => {
+    const p = piste();
+    if (!p || !p.getCapabilities) return;
+    const cap = p.getCapabilities();
+    if (cap.focusMode && cap.focusMode.includes("single-shot")) {
+      try {
+        await p.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
+        setTimeout(reglerCamera, 1500);
+      } catch (e) { /* ignoré */ }
+    }
+  });
+
+  // Secours : photo prise avec l'appareil photo du téléphone, puis lecture du code dans l'image.
+  function reduire(fichier, max) {
+    return new Promise((ok, ko) => {
+      const img = new Image();
+      img.onload = () => {
+        const r = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        ok(c.toDataURL("image/jpeg", 0.92));
+      };
+      img.onerror = ko;
+      img.src = URL.createObjectURL(fichier);
+    });
+  }
+  $("#photo").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f || !window.ZXing) return;
+    const info = $("#scan-info");
+    arreterScan();
+    info.textContent = "Lecture de la photo…";
+    const l = nouveauLecteur();
+    // Plusieurs tailles : un code fin se lit mieux en grand, une photo floue parfois mieux en petit.
+    for (const taille of [2000, 1200, 800]) {
+      try {
+        const url = await reduire(f, taille);
+        const r = await l.decodeFromImageUrl(url);
+        if (r) { lu(r.getText()); return; }
+      } catch (err) { /* essai suivant */ }
+    }
+    info.textContent = "Code-barres non lu sur la photo. Recadrez de plus près, à plat, ou saisissez le numéro.";
   });
   $("#form-nda").addEventListener("submit", (e) => {
     e.preventDefault();
