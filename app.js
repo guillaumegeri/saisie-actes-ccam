@@ -39,7 +39,7 @@
     if (nom === "actes") afficherActes();
     if (nom === "recap") afficherRecap();
     majBoutonsEnvoi();
-    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; }
+    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; setTimeout(scanAuto, 0); }
   }
   document.addEventListener("click", (e) => {
     const cible = e.target.closest("[data-aller]");
@@ -106,7 +106,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v20";
+  const VERSION = "v21";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [] };
   function afficherDiag() {
     const v = $("#video");
@@ -207,33 +207,67 @@
     document.body.classList.add("scan-actif");
     $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
     info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
-    const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-    if (indexCamera >= 0 && cameras[indexCamera]) video.deviceId = { exact: cameras[indexCamera].deviceId };
-    else video.facingMode = { ideal: "environment" };
-    try {
-      const nouveau = await navigator.mediaDevices.getUserMedia({ video, audio: false });
-      if (jeton !== jetonScan) { nouveau.getTracks().forEach((t) => t.stop()); return; }
-      flux = nouveau;
-      const v = $("#video");
-      v.srcObject = flux;
-      try { await v.play(); } catch (e) {
-        // « play() interrompu par un nouveau chargement » (AbortError) : sans gravité, la vidéo
-        // démarre quand même (autoplay). Seules les autres erreurs arrêtent le scan.
-        if (e.name !== "AbortError") throw e;
+    // Plusieurs essais : certains téléphones (1re autorisation caméra, Samsung Internet) renvoient
+    // un flux qui ne démarre jamais, ou refusent la haute résolution. On réessaie plus simplement.
+    const base = indexCamera >= 0 && cameras[indexCamera]
+      ? { deviceId: { exact: cameras[indexCamera].deviceId } } : { facingMode: { ideal: "environment" } };
+    const essais = [
+      Object.assign({ width: { ideal: 1920 }, height: { ideal: 1080 } }, base),
+      Object.assign({}, base),
+      true
+    ];
+    let derniere = null;
+    for (let i = 0; i < essais.length; i++) {
+      try {
+        const nouveau = await navigator.mediaDevices.getUserMedia({ video: essais[i], audio: false });
+        if (jeton !== jetonScan) { nouveau.getTracks().forEach((t) => t.stop()); return; }
+        flux = nouveau;
+        const v = $("#video");
+        v.srcObject = flux;
+        // play() peut rester en attente indéfiniment si aucune image n'arrive : on ne l'attend
+        // pas plus de 1,5 s. AbortError (« interrompu par un nouveau chargement ») : sans gravité.
+        try { await Promise.race([v.play(), new Promise((ok) => setTimeout(ok, 1500))]); } catch (e) {
+          if (e.name !== "AbortError") throw e;
+        }
+        // La vidéo doit vraiment démarrer (images reçues) dans les 3 s, sinon essai suivant.
+        const t0 = Date.now();
+        while (!v.videoWidth && Date.now() - t0 < 3000) {
+          await new Promise((ok) => setTimeout(ok, 100));
+          if (jeton !== jetonScan) return;
+          if (v.paused) v.play().catch(() => { /* on réessaie */ });
+        }
+        if (!v.videoWidth) throw new Error("la vidéo ne démarre pas (essai " + (i + 1) + ")");
+        if (jeton !== jetonScan) return;
+        await reglerCamera();
+        await listerCameras();
+        await preparerNatif();
+        diag.erreur = i ? "démarrage au " + (i + 1) + "e essai" : "";
+        analyser();
+        $("#btn-capturer").hidden = false;
+        return;
+      } catch (err) {
+        if (jeton !== jetonScan) return;
+        derniere = err;
+        if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
+        $("#video").srcObject = null;
+        // Autorisation refusée : inutile de réessayer.
+        if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) break;
       }
-      if (jeton !== jetonScan) return;
-      await reglerCamera();
-      await listerCameras();
-      await preparerNatif();
-      analyser();
-      $("#btn-capturer").hidden = false;
-    } catch (err) {
-      if (jeton !== jetonScan) return;
-      diag.erreur = err.message || err.name || String(err);
-      afficherDiag();
-      info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Utilisez la photo ou saisissez le numéro.";
-      arreterScan();
     }
+    diag.erreur = derniere ? (derniere.name ? derniere.name + " : " : "") + (derniere.message || "") : "inconnue";
+    afficherDiag();
+    info.textContent = derniere && derniere.name === "NotAllowedError"
+      ? "Accès à la caméra refusé. Autorisez la caméra pour ce site dans les réglages du navigateur, ou utilisez la photo."
+      : "La caméra ne démarre pas. Touchez à nouveau « Scanner l'étiquette », ou utilisez la photo.";
+    arreterScan();
+  }
+  // Ouverture de l'accueil : si la caméra est déjà autorisée, le scan démarre tout seul.
+  async function scanAuto() {
+    try {
+      if (!navigator.permissions || !navigator.permissions.query) return;
+      const p = await navigator.permissions.query({ name: "camera" });
+      if (p.state === "granted" && !ecrans.scan.hidden && !flux) demarrerScan();
+    } catch (e) { /* navigateur sans cette information : appui sur Scanner */ }
   }
   // Capturer : fige l'image de la caméra et la lit comme une photo.
   $("#btn-capturer").addEventListener("click", async () => {
