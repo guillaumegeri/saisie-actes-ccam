@@ -71,6 +71,14 @@ Trois façons de lire le numéro de dossier (NDA) :
 | **Prendre une photo de l'étiquette** | Solution la plus sûre : utilise l'appareil photo du téléphone (meilleure mise au point), ou une photo déjà prise. |
 | **Saisir le numéro de dossier** | Si l'étiquette est illisible. |
 
+**Numéro de dossier imprimé (lecture du texte)** : le code-barres de l'étiquette ne contient que
+l'IPP. Quand l'appli voit ce code (scan, Capturer ou photo), elle lit le **texte imprimé** de
+l'étiquette (« N° dossier : … ») et en extrait le numéro à 9 chiffres. Le numéro lu n'est **jamais
+validé seul** : il s'affiche dans le champ NDA, encadré, à vérifier (et corriger si besoin) avant de
+toucher **Valider**. La lecture se fait dans le téléphone, hors ligne, avec Tesseract.js
+(`vendor/tesseract`, licence Apache 2.0) ; le module (environ 5 Mo) n'est téléchargé qu'à la
+première lecture, puis gardé par le navigateur. Rien n'est envoyé à l'extérieur.
+
 **Sécurité sur le numéro** : seul le **numéro de dossier à 9 chiffres** est accepté (l'IPP à
 6 chiffres est refusé). Un code-barres contient une seule chaîne de caractères ; si elle contient
 le numéro de dossier parmi d'autres caractères (préfixe, plusieurs numéros), l'appli l'en extrait,

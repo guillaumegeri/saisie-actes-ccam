@@ -39,7 +39,7 @@
     if (nom === "actes") afficherActes();
     if (nom === "recap") afficherRecap();
     majBoutonsEnvoi();
-    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; setTimeout(scanAuto, 0); }
+    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; $("#form-nda").classList.remove("a-verifier"); setTimeout(scanAuto, 0); }
   }
   document.addEventListener("click", (e) => {
     const cible = e.target.closest("[data-aller]");
@@ -76,13 +76,46 @@
     afficherDiag();
     const bon = codes.find((c) => extraireNda(c.texte));
     if (bon) { etatPhoto.hidden = true; lu(extraireNda(bon.texte)); return true; }
-    if (codes.length) {
-      etatPhoto.textContent = (codes.length > 1 ? codes.length + " codes lus (" : "Code lu (") +
-        codes.map((c) => "« " + visible(c.texte).slice(0, 30) + " »").join(", ") +
-        ") : aucun ne contient un numéro de dossier (" + FORMAT_NDA_TEXTE + "). Rescannez en visant le code du dossier, ou saisissez-le.";
-      return true;
+    // Pas de numéro de dossier dans les codes-barres (souvent seulement l'IPP) : lecture du texte imprimé.
+    etatPhoto.hidden = false;
+    etatPhoto.textContent = messageOcr();
+    const numero = await lireDossierImprime(fichier);
+    if (numero) { proposer(numero); return true; }
+    etatPhoto.textContent = "Numéro de dossier non lu sur la photo" +
+      (codes.length ? " (code-barres lu : « " + visible(codes[0].texte).slice(0, 20) + " », ce n'est pas le dossier)" : "") +
+      ". Reprenez la photo plus près, texte bien net et à plat, ou saisissez le numéro.";
+    return true;
+  }
+
+  // ---------- Numéro de dossier imprimé (OCR) ----------
+  let ocrPret = false, ocrEnCours = false, dernierOcr = 0;
+  function messageOcr() {
+    return "Lecture du numéro de dossier imprimé sur l'étiquette…" +
+      (ocrPret ? "" : " (première fois : chargement du module de lecture, environ 5 Mo, quelques secondes)");
+  }
+  async function lireDossierImprime(source) {
+    try {
+      const r = await window.LectureOCR.lireNumeroDossier(source, NB_CHIFFRES_NDA);
+      ocrPret = true;
+      diag.ocr = r.numero ? "n° lu " + r.numero : "rien (" + visible(r.texte.replace(/\s+/g, " ").trim()).slice(0, 60) + ")";
+      afficherDiag();
+      return r.numero;
+    } catch (e) {
+      diag.erreur = "OCR : " + (e.message || e); afficherDiag();
+      return null;
     }
-    return false;
+  }
+  // Numéro lu par OCR : jamais validé seul. Il est placé dans le champ, à vérifier puis Valider.
+  function proposer(numero) {
+    arreterScan();
+    const etatPhoto = $("#etat-photo");
+    $("#nda").value = numero;
+    etatPhoto.textContent = "N° de dossier lu sur l'étiquette : " + numero + ". Vérifiez-le (corrigez si besoin), puis touchez Valider.";
+    etatPhoto.hidden = false;
+    $("#form-nda").classList.add("a-verifier");
+    $("#form-nda").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("#form-nda button[type=submit]").focus({ preventScroll: true });
+    $("#scan-info").textContent = "N° de dossier lu : vérifiez-le ci-dessous.";
   }
   function messageRefus(t) {
     return "Code lu « " + String(t).trim().slice(0, 30) + " » : ce n'est pas un NDA (" + FORMAT_NDA_TEXTE +
@@ -106,8 +139,8 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v21";
-  const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [] };
+  const VERSION = "v22";
+  const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
     const p = piste();
@@ -117,6 +150,7 @@
       " · lecteur natif : " + diag.natif +
       (reglages.focusMode ? " · mise au point : " + reglages.focusMode : "") +
       (diag.codes.length ? " · codes lus : " + diag.codes.join(" | ") : "") +
+      (diag.ocr ? " · texte : " + diag.ocr : "") +
       (diag.erreur ? " · erreur : " + diag.erreur : "");
   }
   function arreterScan() {
@@ -192,8 +226,19 @@
     enCours = false;
     afficherDiag();
     if (texte) { lu(texte); return; }
-    // Autre code de l'étiquette (IPP…) : on le signale et on continue de scanner.
-    if (ignore) $("#scan-info").textContent = messageRefus(ignore);
+    // Autre code de l'étiquette (l'IPP) : l'étiquette est dans le cadre, on lit le numéro de dossier
+    // imprimé sur l'image (au plus une fois toutes les 4 s), puis on reprend le scan si besoin.
+    if (ignore && !ocrEnCours && Date.now() - dernierOcr > 4000 && video.videoWidth) {
+      ocrEnCours = true;
+      const c = document.createElement("canvas");
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext("2d").drawImage(video, 0, 0);
+      $("#scan-info").textContent = "Étiquette détectée. " + messageOcr();
+      const numero = await lireDossierImprime(c);
+      ocrEnCours = false; dernierOcr = Date.now();
+      if (numero && !ecrans.scan.hidden) { proposer(numero); return; }
+      if (flux) $("#scan-info").textContent = "Numéro de dossier non lu. Approchez l'étiquette (texte net, bien éclairé), ou touchez Capturer / prenez une photo.";
+    } else if (ignore && !ocrEnCours) $("#scan-info").textContent = "Étiquette détectée, lecture du numéro de dossier…";
     if (flux) boucle = setTimeout(analyser, 150);
   }
   // Chaque démarrage reçoit un numéro : si un autre démarrage (double appui, changement
@@ -322,6 +367,7 @@
   });
   $("#form-nda").addEventListener("submit", (e) => {
     e.preventDefault();
+    $("#form-nda").classList.remove("a-verifier");
     const etatPhoto = $("#etat-photo");
     if (!ndaValide($("#nda").value)) {
       etatPhoto.textContent = "Le NDA doit comporter " + FORMAT_NDA_TEXTE + ". Vérifiez le numéro saisi.";

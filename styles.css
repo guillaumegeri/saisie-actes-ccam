@@ -88,3 +88,6 @@ body.scan-actif .viseur { height: 68dvh; }
 .champ-param { width: 100%; box-sizing: border-box; min-height: 48px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: 12px; font: inherit; font-size: 16px; background: var(--carte); }
 #form-params .btn { margin-top: 12px; }
 .titre-params { margin: 20px 0 0; font-size: 14px; color: var(--discret); }
+
+/* Numéro de dossier lu par OCR, à vérifier avant validation */
+#form-nda.a-verifier input#nda { border: 2px solid var(--accent); background: #EEF7FB; font-weight: 700; }
