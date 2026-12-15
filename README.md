@@ -86,9 +86,15 @@ et une alerte « Doublon possible » s'affiche avant l'enregistrement.
 ## 3. Envoyer les saisies
 
 - **Enregistrer** garde les actes dans le téléphone, sans rien envoyer.
-- **Envoyer (n)** (accueil et récapitulatif) envoie en un seul fichier CSV **toutes** les saisies
-  pas encore envoyées, tous patients confondus. Le téléphone ouvre son menu de partage :
-  choisir la messagerie et le destinataire. On peut envoyer une fois en fin de garde.
+- **Envoyer (n)** (accueil et récapitulatif) envoie **toutes** les saisies pas encore envoyées,
+  tous patients confondus. On peut envoyer une fois en fin de garde.
+  - À la première utilisation, l'appli demande l'**adresse mail de destination** (mémorisée ;
+    « modifier » sous le bouton pour la changer).
+  - Ensuite, « Envoyer » ouvre directement la messagerie du téléphone avec le destinataire, l'objet
+    et les saisies **dans le corps du mail** (texte CSV) : il n'y a plus qu'à appuyer sur Envoyer.
+    Un lien mail ne permet pas de joindre un fichier, d'où le texte dans le corps.
+  - « envoyer en pièce jointe » (sous le bouton) ouvre le menu de partage du téléphone avec un
+    fichier CSV, pour choisir une autre appli.
 - Le compteur « Envoyer (n) » rappelle ce qui reste à envoyer ; « Tout est envoyé » quand c'est fait.
 - **Effacement automatique** : les saisies envoyées sont effacées du téléphone **7 jours après l'envoi**
   (le téléphone ne peut pas vérifier que le message est réellement parti ; ce délai permet de
@@ -105,7 +111,9 @@ mail ordinaire, puisque les fichiers contiennent des numéros de dossier.
 Page **Synthèse** (lien en bas de l'écran d'accueil, ou
 https://guillaumegeri.github.io/saisie-actes-ccam/synthese.html), à ouvrir **sur un ordinateur** :
 
-1. **Exports des téléphones** : sélectionner d'un coup tous les fichiers CSV reçus.
+1. **Exports des téléphones** : sélectionner d'un coup tous les fichiers CSV reçus, **ou coller le
+   texte des mails reçus** (plusieurs mails à la suite possible) puis « Ajouter le texte collé » ;
+   les en-têtes, signatures et citations sont ignorés.
    - Ils sont fusionnés ; un même fichier reçu deux fois n'est compté qu'une fois.
    - Les actes annulés sont écartés (y compris quand l'annulation arrive dans un envoi ultérieur).
    - Les doublons (même NDA, même date, même code) sont signalés « Doublon ? ».

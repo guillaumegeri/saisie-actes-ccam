@@ -64,7 +64,7 @@
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v9";
+  const VERSION = "v10";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0 };
   function afficherDiag() {
     const v = $("#video");
@@ -437,12 +437,57 @@
     }
   }
   function nonPartagees() { return lire().filter((x) => !x.partageLe); }
+  // Envoi par mail : l'adresse est demandée une seule fois, puis « Envoyer » ouvre directement la
+  // messagerie avec destinataire, objet et saisies (en texte CSV dans le corps du mail : un lien
+  // mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
+  const CLE_DEST = "ccam-destinataire";
+  function destinataire(changer) {
+    let adr = localStorage.getItem(CLE_DEST) || "";
+    if (!adr || changer) {
+      const saisie = prompt("Adresse mail de destination des saisies (MSSanté conseillée) :", adr);
+      if (saisie === null) return adr || null;
+      adr = saisie.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adr)) { alert("Adresse invalide."); return null; }
+      localStorage.setItem(CLE_DEST, adr);
+    }
+    majDestinataire();
+    return adr;
+  }
+  function majDestinataire() {
+    const adr = localStorage.getItem(CLE_DEST);
+    const el = $("#destinataire");
+    if (el) el.textContent = adr ? "Envoi à " + adr : "Aucune adresse d'envoi définie";
+  }
+  function texteMail(saisies) {
+    const net = (v) => String(v == null ? "" : v).replace(/[;\r\n]/g, " ");
+    const lignes = saisies.slice()
+      .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
+      .flatMap((s) => (codesDe(s).length ? codesDe(s) : [""]).map((code) =>
+        [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || ""].join(";")));
+    return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le"].concat(lignes).join("\r\n");
+  }
   function envoyer() {
+    const n = nonPartagees();
+    if (!n.length) return;
+    const adr = destinataire(false);
+    if (!adr) return;
+    const corps = texteMail(n);
+    const objet = "Actes CCAM - " + n.length + (n.length > 1 ? " saisies - " : " saisie - ") + new Date().toLocaleDateString("fr-FR");
+    const lien = "mailto:" + adr + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
+    if (lien.length > 30000) { envoyerFichier(); return; } // très gros envoi : pièce jointe
+    marquerPartagees(new Set(n.map((x) => x.id)));
+    window.location.href = lien;
+  }
+  function envoyerFichier() {
     const n = nonPartagees();
     if (!n.length) return;
     const t = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
     partager(n, "actes-" + t + ".csv");
   }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#changer-destinataire")) destinataire(true);
+    if (e.target.closest("#envoyer-fichier")) envoyerFichier();
+  });
   function majBoutonsEnvoi() {
     const n = nonPartagees().length;
     document.querySelectorAll(".btn-envoyer").forEach((b) => {
@@ -464,5 +509,6 @@
   $("#btn-export").addEventListener("click", () => exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"));
 
   purger();
+  majDestinataire();
   aller("scan");
 })();

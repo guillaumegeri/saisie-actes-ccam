@@ -31,6 +31,9 @@
       <h2>1. Exports des téléphones</h2>
       <label class="note" for="f-saisies">Choisissez un ou plusieurs fichiers CSV exportés depuis l'appli (un par téléphone).</label>
       <input id="f-saisies" type="file" accept=".csv,text/csv" multiple>
+      <label class="note" for="texte-mails">Ou collez ici le texte des mails reçus (plusieurs mails à la suite possible) :</label>
+      <textarea id="texte-mails" rows="6" style="width: 100%; font: 13px monospace; border: 1px solid var(--bord); border-radius: 10px; padding: 8px"></textarea>
+      <div><button id="btn-coller" class="btn btn-secondaire" type="button">Ajouter le texte collé</button> <span id="etat-coller" class="note"></span></div>
     </section>
 
     <section class="bloc">

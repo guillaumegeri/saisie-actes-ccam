@@ -98,10 +98,8 @@
   }
 
   // ---------- Chargement ----------
-  $("#f-saisies").addEventListener("change", async (e) => {
+  function ajouter(obj) {
     const vus = new Set(saisies.map((s) => s.cle));
-    for (const f of e.target.files) {
-      const obj = enObjets(parseCsv(await lireFichier(f)));
       obj.forEach((o) => {
         if (!o.nda) return;
         const s = {
@@ -118,7 +116,24 @@
         }
         vus.add(s.cle); saisies.push(s);
       });
-    }
+  }
+  $("#f-saisies").addEventListener("change", async (e) => {
+    for (const f of e.target.files) ajouter(enObjets(parseCsv(await lireFichier(f))));
+    rafraichir();
+  });
+  // Texte de mails collé : on garde les lignes de données (7 champs séparés par ;),
+  // en ignorant les en-têtes, signatures et citations ("> ").
+  const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le"];
+  $("#btn-coller").addEventListener("click", () => {
+    const objets = [];
+    $("#texte-mails").value.split(/\r?\n/).forEach((l) => {
+      const champs = l.replace(/^[>\s]+/, "").split(";").map((x) => x.trim().replace(/^"|"$/g, ""));
+      if (champs.length < 6 || !/^\d{4}-\d{2}-\d{2}$/.test(champs[1] || "")) return;
+      objets.push(Object.fromEntries(COLONNES.map((c, i) => [c, champs[i] || ""])));
+    });
+    ajouter(objets);
+    $("#etat-coller").textContent = objets.length + " ligne(s) lue(s) dans le texte collé.";
+    $("#texte-mails").value = "";
     rafraichir();
   });
   $("#f-planning").addEventListener("change", async (e) => {
