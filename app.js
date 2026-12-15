@@ -1,0 +1,260 @@
+// Prototype : saisie des actes CCAM par numéro de dossier (NDA).
+// Données stockées uniquement dans ce navigateur (localStorage). Données fictives seulement.
+(function () {
+  "use strict";
+
+  const CLE = "ccam-saisies-v1";
+  const $ = (sel) => document.querySelector(sel);
+  const ecrans = { scan: $("#ecran-scan"), actes: $("#ecran-actes"), recap: $("#ecran-recap") };
+
+  const etat = { nda: "", selection: new Set(), nuit: false };
+
+  // ---------- Stockage ----------
+  function lire() {
+    try { return JSON.parse(localStorage.getItem(CLE)) || []; } catch (e) { return []; }
+  }
+  function ecrire(saisies) { localStorage.setItem(CLE, JSON.stringify(saisies)); }
+
+  const actesParId = {};
+  window.FAVORIS.forEach((f) => f.actes.forEach((a) => { actesParId[a.id] = a; }));
+
+  function aujourdHui() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function dateLisible(iso) {
+    const [a, m, j] = iso.split("-").map(Number);
+    const d = new Date(a, m - 1, j);
+    const jour = d.toLocaleDateString("fr-FR", { weekday: "long" });
+    return jour.charAt(0).toUpperCase() + jour.slice(1) + " " + String(j).padStart(2, "0") + "/" + String(m).padStart(2, "0") + "/" + a;
+  }
+  function saisiesSejour(nda) { return lire().filter((s) => s.nda === nda && !s.annuleLe); }
+
+  // ---------- Navigation ----------
+  function aller(nom) {
+    Object.entries(ecrans).forEach(([k, el]) => { el.hidden = k !== nom; });
+    if (nom !== "scan") arreterScan();
+    if (nom === "actes") afficherActes();
+    if (nom === "recap") afficherRecap();
+    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; }
+  }
+  document.addEventListener("click", (e) => {
+    const cible = e.target.closest("[data-aller]");
+    if (cible) aller(cible.dataset.aller);
+  });
+
+  function ouvrirSejour(nda) {
+    const propre = String(nda).trim();
+    if (!propre) return;
+    etat.nda = propre;
+    etat.selection = new Set();
+    etat.nuit = false;
+    $("#date").value = aujourdHui();
+    document.querySelectorAll(".nda-affiche").forEach((el) => { el.textContent = "NDA " + propre; });
+    aller("actes");
+  }
+
+  // ---------- Écran 1 : scan ----------
+  let lecteur = null;
+  function arreterScan() {
+    if (lecteur) { lecteur.reset(); lecteur = null; }
+  }
+  $("#btn-scan").addEventListener("click", async () => {
+    const info = $("#scan-info");
+    if (!window.ZXing) { info.textContent = "Lecteur indisponible : saisissez le numéro."; return; }
+    arreterScan();
+    lecteur = new ZXing.BrowserMultiFormatReader();
+    info.textContent = "Recherche du code-barres…";
+    try {
+      await lecteur.decodeFromConstraints(
+        { video: { facingMode: "environment" } },
+        $("#video"),
+        (resultat) => {
+          if (resultat) {
+            if (navigator.vibrate) navigator.vibrate(80);
+            const texte = resultat.getText();
+            arreterScan();
+            info.textContent = "Lu : " + texte;
+            ouvrirSejour(texte);
+          }
+        }
+      );
+    } catch (err) {
+      info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Saisissez le numéro.";
+      arreterScan();
+    }
+  });
+  $("#form-nda").addEventListener("submit", (e) => {
+    e.preventDefault();
+    ouvrirSejour($("#nda").value);
+  });
+
+  // ---------- Écran 2 : actes ----------
+  function dejaSaisis(date) {
+    return new Set(saisiesSejour(etat.nda).filter((s) => s.date === date).map((s) => s.acteId));
+  }
+  function afficherActes() {
+    const date = $("#date").value || aujourdHui();
+    const deja = dejaSaisis(date);
+    const n = saisiesSejour(etat.nda).length;
+    $("#nb-deja").textContent = n === 0 ? "Aucun acte saisi" : n + (n > 1 ? " actes déjà saisis" : " acte déjà saisi");
+    $("#btn-nuit").setAttribute("aria-pressed", String(etat.nuit));
+
+    const liste = $("#liste-actes");
+    liste.replaceChildren();
+    window.FAVORIS.forEach((famille) => {
+      const bloc = document.createElement("section");
+      bloc.className = "famille";
+      const titre = document.createElement("h2");
+      titre.textContent = famille.famille;
+      const puces = document.createElement("div");
+      puces.className = "puces";
+      famille.actes.forEach((acte) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "puce";
+        b.setAttribute("aria-pressed", String(etat.selection.has(acte.id)));
+        b.textContent = acte.libelle;
+        if (deja.has(acte.id)) {
+          const t = document.createElement("span");
+          t.className = "deja";
+          t.textContent = "déjà saisi ce jour";
+          b.appendChild(t);
+        }
+        b.addEventListener("click", () => {
+          if (etat.selection.has(acte.id)) etat.selection.delete(acte.id); else etat.selection.add(acte.id);
+          afficherActes();
+        });
+        puces.appendChild(b);
+      });
+      bloc.append(titre, puces);
+      liste.appendChild(bloc);
+    });
+
+    const doublons = [...etat.selection].filter((id) => deja.has(id)).map((id) => actesParId[id].libelle);
+    const alerte = $("#alerte-doublon");
+    alerte.hidden = doublons.length === 0;
+    alerte.textContent = doublons.length ? "Doublon possible : " + doublons.join(", ") + (doublons.length > 1 ? " sont déjà saisis" : " est déjà saisi") + " ce jour pour ce séjour." : "";
+
+    const k = etat.selection.size;
+    const btn = $("#btn-enregistrer");
+    btn.disabled = k === 0;
+    btn.textContent = k === 0 ? "Sélectionnez un ou plusieurs actes" : "Enregistrer " + k + (k > 1 ? " actes" : " acte") + (etat.nuit ? " · nuit" : "");
+  }
+  $("#date").addEventListener("change", afficherActes);
+  $("#btn-nuit").addEventListener("click", () => { etat.nuit = !etat.nuit; afficherActes(); });
+  $("#btn-enregistrer").addEventListener("click", () => {
+    const date = $("#date").value;
+    if (!date || etat.selection.size === 0) return;
+    const saisies = lire();
+    const maintenant = new Date().toISOString();
+    etat.selection.forEach((id) => {
+      const a = actesParId[id];
+      saisies.push({
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+        nda: etat.nda, date: date, nuit: etat.nuit,
+        acteId: id, code: a.code, libelle: a.libelle,
+        saisiLe: maintenant, annuleLe: null
+      });
+    });
+    ecrire(saisies);
+    const k = etat.selection.size;
+    etat.selection = new Set();
+    const conf = $("#confirmation");
+    conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
+    conf.hidden = false;
+    aller("recap");
+  });
+
+  // ---------- Écran 3 : récapitulatif ----------
+  function afficherRecap() {
+    const toutes = lire().filter((s) => s.nda === etat.nda);
+    const actives = toutes.filter((s) => !s.annuleLe);
+    $("#nb-total").textContent = "Récapitulatif chronologique · " + actives.length + (actives.length > 1 ? " actes" : " acte");
+
+    // Ordre chronologique : date, puis jour avant nuit, puis ordre de saisie.
+    toutes.sort((a, b) => a.date.localeCompare(b.date) || (a.nuit - b.nuit) || a.saisiLe.localeCompare(b.saisiLe));
+    const compte = {};
+    actives.forEach((s) => { const c = s.date + "|" + s.acteId; compte[c] = (compte[c] || 0) + 1; });
+
+    const zone = $("#liste-recap");
+    zone.replaceChildren();
+    if (toutes.length === 0) {
+      const p = document.createElement("p");
+      p.className = "vide";
+      p.textContent = "Aucun acte saisi pour ce séjour.";
+      zone.appendChild(p);
+      return;
+    }
+    const parJour = {};
+    toutes.forEach((s) => { (parJour[s.date] = parJour[s.date] || []).push(s); });
+    Object.keys(parJour).sort().forEach((date) => {
+      const sec = document.createElement("section");
+      sec.className = "jour";
+      const h = document.createElement("h2");
+      h.textContent = dateLisible(date);
+      const ol = document.createElement("ol");
+      parJour[date].forEach((s) => {
+        const li = document.createElement("li");
+        if (s.annuleLe) li.className = "annule";
+        const cr = document.createElement("span");
+        cr.className = "creneau" + (s.nuit ? " nuit" : "");
+        cr.textContent = s.nuit ? "Nuit" : "Jour";
+        const tx = document.createElement("span");
+        tx.className = "texte-acte";
+        const lib = document.createElement("span");
+        lib.className = "libelle";
+        lib.textContent = s.libelle;
+        const code = document.createElement("span");
+        code.className = "code";
+        code.textContent = s.annuleLe ? "Annulé" : (s.code || "code CCAM à définir");
+        tx.append(lib, code);
+        li.append(cr, tx);
+        if (!s.annuleLe && compte[s.date + "|" + s.acteId] > 1) {
+          const b = document.createElement("span");
+          b.className = "badge badge-doublon";
+          b.textContent = "Doublon ?";
+          li.appendChild(b);
+        }
+        if (!s.annuleLe) {
+          const ann = document.createElement("button");
+          ann.className = "btn-annuler";
+          ann.textContent = "Annuler";
+          ann.setAttribute("aria-label", "Annuler " + s.libelle);
+          ann.addEventListener("click", () => {
+            if (!confirm("Annuler « " + s.libelle + " » ?")) return;
+            const tout = lire();
+            const cible = tout.find((x) => x.id === s.id);
+            if (cible) { cible.annuleLe = new Date().toISOString(); ecrire(tout); }
+            $("#confirmation").hidden = true;
+            afficherRecap();
+          });
+          li.appendChild(ann);
+        }
+        ol.appendChild(li);
+      });
+      sec.append(h, ol);
+      zone.appendChild(sec);
+    });
+  }
+
+  // ---------- Export CSV ----------
+  function exporter(saisies, nomFichier) {
+    const entete = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le"];
+    const champ = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lignes = saisies
+      .slice()
+      .sort((a, b) => a.nda.localeCompare(b.nda) || a.date.localeCompare(b.date) || (a.nuit - b.nuit))
+      .map((s) => [s.nda, s.date, s.nuit ? "oui" : "non", s.code, s.libelle, s.saisiLe, s.annuleLe || ""].map(champ).join(";"));
+    const csv = "﻿" + [entete.join(";")].concat(lignes).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nomFichier;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  $("#btn-export").addEventListener("click", () => exporter(lire(), "saisies-actes-" + aujourdHui() + ".csv"));
+  $("#btn-export-sejour").addEventListener("click", () => exporter(lire().filter((s) => s.nda === etat.nda), "sejour-" + etat.nda + ".csv"));
+
+  aller("scan");
+})();

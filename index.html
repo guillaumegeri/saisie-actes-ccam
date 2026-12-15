@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B5F86">
+  <title>Saisie des actes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Écran 1 : scanner l'étiquette -->
+  <section id="ecran-scan" class="ecran">
+    <header class="barre">
+      <h1>Saisie des actes</h1>
+    </header>
+    <main class="contenu">
+      <div class="viseur">
+        <video id="video" playsinline muted></video>
+        <div class="cadre" aria-hidden="true"></div>
+        <p id="scan-info" class="viseur-texte">Placez le code-barres de l'étiquette dans le cadre</p>
+      </div>
+      <button id="btn-scan" class="btn btn-principal">Scanner l'étiquette</button>
+      <form id="form-nda" class="ligne">
+        <label for="nda" class="etiquette">Ou saisir le numéro de dossier</label>
+        <div class="ligne-champ">
+          <input id="nda" inputmode="numeric" autocomplete="off" placeholder="NDA" required>
+          <button class="btn btn-secondaire" type="submit">Valider</button>
+        </div>
+      </form>
+      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé.</p>
+      <p class="note"><button id="btn-export" class="lien" type="button">Exporter toutes les saisies (CSV)</button></p>
+    </main>
+  </section>
+
+  <!-- Écran 2 : choisir les actes -->
+  <section id="ecran-actes" class="ecran" hidden>
+    <header class="barre">
+      <button class="retour" data-aller="scan" aria-label="Retour au scan">‹</button>
+      <div class="titre-sejour">
+        <strong class="nda-affiche"></strong>
+        <span id="nb-deja" class="sous-titre"></span>
+      </div>
+      <button class="lien" data-aller="recap">Historique</button>
+    </header>
+    <main class="contenu defile">
+      <div class="ligne-champ">
+        <label class="champ-date">
+          <span class="visuellement-cache">Date de l'acte</span>
+          <input id="date" type="date">
+        </label>
+        <button id="btn-nuit" class="btn-nuit" type="button" aria-pressed="false">☾ 20h – 8h</button>
+      </div>
+      <p class="note">Touchez tous les actes réalisés, puis enregistrez-les en une fois.</p>
+      <div id="liste-actes"></div>
+    </main>
+    <footer class="pied">
+      <div id="alerte-doublon" class="alerte" role="alert" hidden></div>
+      <button id="btn-enregistrer" class="btn btn-principal" disabled>Sélectionnez un ou plusieurs actes</button>
+    </footer>
+  </section>
+
+  <!-- Écran 3 : récapitulatif du séjour -->
+  <section id="ecran-recap" class="ecran" hidden>
+    <header class="barre">
+      <button class="retour" data-aller="actes" aria-label="Retour aux actes">‹</button>
+      <div class="titre-sejour">
+        <strong class="nda-affiche"></strong>
+        <span id="nb-total" class="sous-titre"></span>
+      </div>
+    </header>
+    <div id="confirmation" class="confirmation" role="status" hidden></div>
+    <main class="contenu defile" id="liste-recap"></main>
+    <footer class="pied pied-double">
+      <button class="btn btn-principal" data-aller="scan">Patient suivant</button>
+      <button class="btn btn-secondaire" id="btn-export-sejour">Exporter (CSV)</button>
+    </footer>
+  </section>
+
+  <script src="vendor/zxing-library.min.js"></script>
+  <script src="actes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
