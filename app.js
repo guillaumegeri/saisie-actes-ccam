@@ -169,7 +169,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v24";
+  const VERSION = "v25";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -263,18 +263,51 @@
     enCours = false;
     afficherDiag();
     if (texte) { lu(texte); return; }
-    // Autre code de l'étiquette (l'IPP) : l'étiquette est dans le cadre, on lit le numéro de dossier
-    // imprimé sur l'image (au plus une fois toutes les 4 s), puis on reprend le scan si besoin.
-    if (ignore && !ocrEnCours && Date.now() - dernierOcr > 2500 && video.videoWidth) {
-      ocrEnCours = true;
-      $("#scan-info").textContent = "Étiquette détectée, ne bougez plus… " + messageOcr();
-      const image = await photoHauteResolution(video);
-      const numero = await lireDossierImprime(image);
-      ocrEnCours = false; dernierOcr = Date.now();
-      if (numero && !ecrans.scan.hidden) { proposer(numero); return; }
-      if (flux) $("#scan-info").textContent = "Numéro de dossier non lu. Approchez l'étiquette (texte net, bien éclairé), ou touchez Capturer / prenez une photo.";
-    } else if (ignore && !ocrEnCours) $("#scan-info").textContent = "Étiquette détectée, lecture du numéro de dossier…";
     if (flux) boucle = setTimeout(analyser, 150);
+  }
+  // Scan direct du numéro imprimé : lecture du texte en continu dans le bandeau du viseur (gros plan
+  // sur le numéro), sans attendre de code-barres. Le même numéro doit être lu deux fois de suite
+  // avant d'être proposé (évite une lecture erronée sur une image floue).
+  function zoneDuCadre(video) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const rv = video.getBoundingClientRect(), rc = $(".cadre").getBoundingClientRect();
+    if (!vw || !rv.width || !rc.width) return [0, vh * 0.3, vw, vh * 0.4];
+    const k = Math.max(rv.width / vw, rv.height / vh); // object-fit: cover
+    const ox = (rv.width - vw * k) / 2, oy = (rv.height - vh * k) / 2;
+    const x = (rc.left - rv.left - ox) / k, y = (rc.top - rv.top - oy) / k;
+    const l = rc.width / k, h = rc.height / k;
+    const x0 = Math.max(0, x), y0 = Math.max(0, y);
+    return [x0, y0, Math.min(vw - x0, l), Math.min(vh - y0, h)];
+  }
+  async function lireNumeroEnDirect(jeton) {
+    if (!window.LectureOCR) return;
+    let precedent = null;
+    const actif = () => flux && jeton === jetonScan && !ecrans.scan.hidden;
+    if (!ocrPret) $("#scan-info").textContent = "Préparation de la lecture du numéro… (première fois : environ 5 Mo)";
+    try { await window.LectureOCR.preparer(); ocrPret = true; localStorage.setItem("ccam-ocr", "1"); }
+    catch (e) { diag.erreur = "OCR : " + (e.message || e); afficherDiag(); return; }
+    if (actif()) $("#scan-info").textContent = "Cadrez en gros plan le numéro de dossier imprimé dans le bandeau.";
+    const c = document.createElement("canvas");
+    while (actif()) {
+      const v = $("#video");
+      if (v.videoWidth) {
+        const [x, y, l, h] = zoneDuCadre(v);
+        c.width = Math.round(l); c.height = Math.round(h);
+        c.getContext("2d").drawImage(v, x, y, l, h, 0, 0, c.width, c.height);
+        diag.photo = "direct";
+        let r = null;
+        try { r = await window.LectureOCR.lireNumeroDossier(c, NB_CHIFFRES_NDA); } catch (e) { diag.erreur = "OCR : " + (e.message || e); }
+        if (!actif()) return;
+        if (r) {
+          diag.ocr = r.numero ? "n° lu " + r.numero : "rien (" + visible(r.texte.replace(/\s+/g, " ").trim()).slice(0, 40) + ")";
+          afficherDiag();
+          if (r.numero && r.numero === precedent) { proposer(r.numero); return; }
+          precedent = r.numero || null;
+          if (r.numero) $("#scan-info").textContent = "Numéro repéré, ne bougez plus…";
+        }
+      }
+      await new Promise((ok) => setTimeout(ok, 150));
+    }
   }
   // Chaque démarrage reçoit un numéro : si un autre démarrage (double appui, changement
   // d'objectif) arrive pendant l'ouverture de la caméra, l'ancien s'efface sans erreur.
@@ -288,7 +321,7 @@
     document.body.classList.add("scan-actif");
     $(".viseur").hidden = false;
     $(".viseur").scrollIntoView({ block: "start", behavior: "smooth" });
-    info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
+    info.textContent = "Cadrez en gros plan le numéro de dossier imprimé dans le bandeau. Touchez l'image pour la mise au point.";
     // Plusieurs essais : certains téléphones (1re autorisation caméra, Samsung Internet) renvoient
     // un flux qui ne démarre jamais, ou refusent la haute résolution. On réessaie plus simplement.
     const base = indexCamera >= 0 && cameras[indexCamera]
@@ -326,6 +359,7 @@
         await preparerNatif();
         diag.erreur = i ? "démarrage au " + (i + 1) + "e essai" : "";
         analyser();
+        lireNumeroEnDirect(jeton);
         $("#btn-capturer").hidden = false;
         return;
       } catch (err) {
@@ -356,13 +390,11 @@
   $("#btn-capturer").addEventListener("click", async () => {
     const v = $("#video");
     if (!flux || !v.videoWidth) return;
-    const c = document.createElement("canvas");
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext("2d").drawImage(v, 0, 0);
     const etatPhoto = $("#etat-photo");
     etatPhoto.hidden = false;
     etatPhoto.textContent = "Lecture de l'image capturée…";
-    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
+    const image = await photoHauteResolution(v);
+    const blob = image instanceof Blob ? image : await new Promise((ok) => image.toBlob(ok, "image/jpeg", 0.95));
     let traite = false;
     try { traite = await traiterImage(blob, etatPhoto); } catch (e) { diag.erreur = e.message || String(e); afficherDiag(); }
     if (!traite) etatPhoto.textContent = "Code non trouvé sur l'image capturée. Réessayez un peu plus loin, ou utilisez la photo.";
