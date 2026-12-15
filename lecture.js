@@ -49,9 +49,25 @@
     return g;
   }
 
+  // Lit un code dans une image, une vidéo ou un bitmap, sur une liste de cadres [x, y, l, h, tailleMax].
+  let toile = null, ctx = null;
+  function lireDansSource(source, L, H, cadres) {
+    const Z = racine.ZXing;
+    if (!toile) { toile = document.createElement("canvas"); ctx = toile.getContext("2d", { willReadFrequently: true }); }
+    for (const [x, y, l, h, max] of cadres) {
+      const k = Math.min(1, max / Math.max(l, h));
+      toile.width = Math.max(1, Math.round(l * k));
+      toile.height = Math.max(1, Math.round(h * k));
+      ctx.drawImage(source, x, y, l, h, 0, 0, toile.width, toile.height);
+      const pix = ctx.getImageData(0, 0, toile.width, toile.height).data;
+      const texte = lireGris(Z, enGris(pix), toile.width, toile.height);
+      if (texte) return texte;
+    }
+    return null;
+  }
+
   // Navigateur : fichier image -> texte du code, ou null.
   async function lireCodeDansPhoto(fichier) {
-    const Z = racine.ZXing;
     let source;
     try {
       // Respecte l'orientation de la photo (EXIF) quand le navigateur le permet.
@@ -66,23 +82,22 @@
     }
     const L = source.width, H = source.height;
     // Image entière à plusieurs tailles, puis zone centrale (le code est souvent au centre).
-    const cadres = [
+    return lireDansSource(source, L, H, [
       [0, 0, L, H, 1600], [0, 0, L, H, 1000], [0, 0, L, H, 2400],
       [L * 0.15, H * 0.25, L * 0.7, H * 0.5, 1600]
-    ];
-    const toile = document.createElement("canvas");
-    const ctx = toile.getContext("2d", { willReadFrequently: true });
-    for (const [x, y, l, h, max] of cadres) {
-      const k = Math.min(1, max / Math.max(l, h));
-      toile.width = Math.max(1, Math.round(l * k));
-      toile.height = Math.max(1, Math.round(h * k));
-      ctx.drawImage(source, x, y, l, h, 0, 0, toile.width, toile.height);
-      const pix = ctx.getImageData(0, 0, toile.width, toile.height).data;
-      const texte = lireGris(Z, enGris(pix), toile.width, toile.height);
-      if (texte) return texte;
-    }
-    return null;
+    ]);
   }
 
-  racine.LectureCode = { lireGris, enGris, lireCodeDansPhoto };
+  // Vidéo en direct : une image, bande centrale du viseur (rapide), en alternant les tailles.
+  let tour = 0;
+  function lireImageVideo(video) {
+    const L = video.videoWidth, H = video.videoHeight;
+    if (!L || !H) return null;
+    tour++;
+    const bande = [0, H * 0.3, L, H * 0.4, tour % 2 ? 1280 : 900];
+    const centre = [L * 0.1, H * 0.15, L * 0.8, H * 0.7, 1000];
+    return lireDansSource(video, L, H, tour % 3 === 0 ? [centre] : [bande]);
+  }
+
+  racine.LectureCode = { lireGris, enGris, lireCodeDansPhoto, lireImageVideo };
 })(typeof window !== "undefined" ? window : globalThis);

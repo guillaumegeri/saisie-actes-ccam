@@ -58,20 +58,16 @@
   }
 
   // ---------- Écran 1 : scan ----------
-  let lecteur = null;
+  // Lecture en direct : on analyse nous-mêmes les images de la caméra (même lecture que la photo),
+  // ou avec le lecteur natif du navigateur quand il existe (Chrome Android).
+  let flux = null, boucle = null, enCours = false;
   let cameras = [];      // caméras arrière disponibles
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
-  function nouveauLecteur() {
-    const hints = new Map();
-    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-      ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.DATA_MATRIX,
-      ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.ITF
-    ]);
-    return new ZXing.BrowserMultiFormatReader(hints, 200);
-  }
+  let detecteurNatif = null;
   function arreterScan() {
-    if (lecteur) { lecteur.reset(); lecteur = null; }
+    if (boucle) { clearTimeout(boucle); boucle = null; }
+    if (flux) { flux.getTracks().forEach((t) => t.stop()); flux = null; }
+    $("#video").srcObject = null;
   }
   function lu(texte) {
     if (navigator.vibrate) navigator.vibrate(80);
@@ -79,10 +75,7 @@
     $("#scan-info").textContent = "Lu : " + texte;
     ouvrirSejour(texte);
   }
-  function piste() {
-    const flux = $("#video").srcObject;
-    return flux && flux.getVideoTracks ? flux.getVideoTracks()[0] : null;
-  }
+  function piste() { return flux ? flux.getVideoTracks()[0] : null; }
   // Mise au point continue et léger zoom quand le navigateur le permet (surtout Android) :
   // le zoom permet de tenir le téléphone plus loin, à une distance où la mise au point se fait.
   async function reglerCamera() {
@@ -103,19 +96,46 @@
     } catch (e) { cameras = []; }
     $("#btn-objectif").hidden = cameras.length < 2;
   }
+  async function preparerNatif() {
+    if (detecteurNatif !== null || !("BarcodeDetector" in window)) return;
+    try {
+      const dispo = await window.BarcodeDetector.getSupportedFormats();
+      const voulus = ["code_128", "code_39", "data_matrix", "qr_code", "ean_13", "itf"].filter((f) => dispo.includes(f));
+      detecteurNatif = voulus.length ? new window.BarcodeDetector({ formats: voulus }) : false;
+    } catch (e) { detecteurNatif = false; }
+  }
+  async function analyser() {
+    if (!flux || enCours) return;
+    enCours = true;
+    const video = $("#video");
+    let texte = null;
+    try {
+      if (detecteurNatif) {
+        const codes = await detecteurNatif.detect(video);
+        if (codes.length) texte = codes[0].rawValue;
+      }
+      if (!texte) texte = window.LectureCode.lireImageVideo(video);
+    } catch (e) { /* image suivante */ }
+    enCours = false;
+    if (texte) { lu(texte); return; }
+    if (flux) boucle = setTimeout(analyser, 150);
+  }
   async function demarrerScan() {
     const info = $("#scan-info");
-    if (!window.ZXing) { info.textContent = "Lecteur indisponible : saisissez le numéro."; return; }
     arreterScan();
-    lecteur = nouveauLecteur();
-    info.textContent = "Tenez le téléphone à 15–20 cm de l'étiquette. Touchez l'image pour faire la mise au point.";
+    info.textContent = "Code-barres à l'horizontale dans le cadre, à 15–20 cm. Touchez l'image pour la mise au point.";
     const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
     if (indexCamera >= 0 && cameras[indexCamera]) video.deviceId = { exact: cameras[indexCamera].deviceId };
     else video.facingMode = { ideal: "environment" };
     try {
-      await lecteur.decodeFromConstraints({ video }, $("#video"), (resultat) => { if (resultat) lu(resultat.getText()); });
+      flux = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+      const v = $("#video");
+      v.srcObject = flux;
+      await v.play();
       await reglerCamera();
       await listerCameras();
+      await preparerNatif();
+      analyser();
     } catch (err) {
       info.textContent = "Caméra inaccessible (autorisation refusée ou page non sécurisée). Utilisez la photo ou saisissez le numéro.";
       arreterScan();
