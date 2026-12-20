@@ -139,6 +139,42 @@ n'est pas un doublon : une simple information s'affiche.
 **Destinataire conseillé à terme : une adresse de messagerie sécurisée de santé (MSSanté)**, plutôt qu'un
 mail ordinaire, puisque les fichiers contiennent des numéros de dossier.
 
+### Sur un ordinateur du service : enregistrement dans un dossier partagé
+
+Sur un PC de l'hôpital (**Edge ou Chrome**), l'appli peut écrire directement dans un dossier
+partagé du réseau, sans mail. Les deux façons de faire cohabitent : téléphone (scan + mail) et
+ordinateur (clavier + dossier).
+
+1. Ouvrir https://guillaumegeri.github.io/saisie-actes-ccam/ dans Edge ou Chrome
+   (ou la copie locale, voir plus bas).
+2. **Paramètres** (ouverts d'office la première fois) : initiales, **Cet appareil : Ordinateur**,
+   **Choisir…** le dossier partagé (lecteur réseau, par ex. `Z:\Actes CCAM`), puis un **nom de poste**
+   (ex. `rea-pc1`). Le navigateur demande d'autoriser la modification des fichiers : accepter.
+3. À l'accueil : choisir les initiales de la personne qui saisit (« Saisi par »), taper le numéro
+   de dossier (9 chiffres) puis Entrée, cocher les actes, **Enregistrer**.
+
+À chaque enregistrement, les saisies sont écrites dans le dossier, dans **un fichier par poste et
+par jour** : `actes_<poste>_<AAAA-MM-JJ>.csv` (même format que l'export CSV). Deux ordinateurs
+n'écrivent donc jamais dans le même fichier. Une annulation est écrite dans le fichier du jour où
+elle est faite ; la Synthèse l'applique à l'acte d'origine.
+
+- Le dossier est mémorisé. Après un redémarrage du navigateur, celui-ci redemande simplement
+  l'autorisation d'écrire au premier enregistrement.
+- Si le réseau ou le dossier est inaccessible, les saisies restent sur le poste et le bouton
+  **Écrire dans le dossier (n)** permet de réessayer. « Tout est écrit dans le dossier » quand c'est fait.
+- Sur ordinateur, pas de scan : le numéro de dossier se tape au clavier.
+- Firefox ne sait pas écrire dans un dossier : utiliser Edge ou Chrome.
+
+**Si le réseau de l'hôpital bloque GitHub Pages** : copier l'appli dans le dossier partagé et
+l'ouvrir depuis là.
+1. Sur un poste qui a accès à Internet, télécharger
+   https://github.com/guillaumegeri/saisie-actes-ccam/archive/refs/heads/main.zip et le décompresser
+   (le sous-dossier `vendor/tesseract`, qui ne sert qu'au scan sur téléphone, peut être supprimé).
+2. Copier le dossier obtenu sur le partage réseau, par ex. `Z:\Actes CCAM\appli\`.
+3. Sur chaque poste, ouvrir `index.html` de ce dossier avec Edge ou Chrome (glisser le fichier dans
+   le navigateur), et l'ajouter aux favoris. La page Synthèse s'ouvre de la même façon.
+   Choisir comme dossier d'enregistrement un autre dossier que celui de l'appli.
+
 ---
 
 ## 4. Faire la synthèse
@@ -146,7 +182,10 @@ mail ordinaire, puisque les fichiers contiennent des numéros de dossier.
 Page **Synthèse** (lien en bas de l'écran d'accueil, ou
 https://guillaumegeri.github.io/saisie-actes-ccam/synthese.html), à ouvrir **sur un ordinateur** :
 
-1. **Exports des téléphones** : sélectionner d'un coup tous les fichiers CSV reçus, **ou coller le
+1. **Dossier partagé** (saisies des ordinateurs) : choisir le dossier ; tous ses fichiers CSV sont
+   lus d'un coup, y compris un planning (`date;creneau;medecin`) s'il y en a un. Les CSV des
+   téléphones déposés dans ce dossier sont lus aussi.
+   **Exports des téléphones** : sélectionner d'un coup tous les fichiers CSV reçus, **ou coller le
    texte des mails reçus** (plusieurs mails à la suite possible) puis « Ajouter le texte collé » ;
    les en-têtes, signatures et citations sont ignorés.
    - Ils sont fusionnés ; un même fichier reçu deux fois n'est compté qu'une fois.
@@ -299,7 +338,9 @@ Fichiers statiques, sans compilation ni dépendance à installer.
 
 | Fichier | Rôle |
 | --- | --- |
-| `index.html`, `styles.css`, `app.js` | Appli de saisie (3 écrans) |
+| `index.html`, `styles.css`, `app.js` | Appli de saisie (3 écrans), modes téléphone et ordinateur |
+| `dossier.js` | Mode ordinateur : écriture dans le dossier partagé (File System Access API) |
+| `ccam-data.js` | Copie de `ccam.txt` en script, pour l'appli ouverte en `file://` |
 | `lecture.js` | Lecture des codes-barres (photo et vidéo) |
 | `actes.js` | Liste des actes |
 | `synthese.html`, `synthese.js` | Page de synthèse |
@@ -311,4 +352,8 @@ Fichiers statiques, sans compilation ni dépendance à installer.
 - Après une modification, incrémenter la version (`?v=` dans `index.html`, `VERSION` dans `app.js`,
   `CACHE` dans `sw.js`) pour que les téléphones prennent la nouvelle version.
 - Délai d'effacement : `DELAI_PURGE_JOURS` dans `app.js`.
+- Après une mise à jour de `ccam.txt`, régénérer `ccam-data.js` :
+  `python3 -c "import json;t=open('ccam.txt',encoding='utf-8').read();open('ccam-data.js','w',encoding='utf-8').write('window.CCAM_TEXTE = '+json.dumps(t,ensure_ascii=False)+';\n')"`
+- Mode de l'appareil : `localStorage` `ccam-mode` (`tel` ou `pc` ; par défaut `pc` sur un
+  ordinateur Edge/Chrome), nom du poste `ccam-poste`, dossier choisi dans IndexedDB `ccam-dossier`.
 - Données du téléphone : `localStorage`, clé `ccam-saisies-v1`.

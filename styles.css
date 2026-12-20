@@ -92,3 +92,9 @@ body.scan-actif .viseur { height: 68dvh; }
 /* Numéro de dossier lu par OCR, à vérifier avant validation */
 #form-nda.a-verifier input#nda { border: 2px solid var(--accent); background: #EEF7FB; font-weight: 700; }
 .bouton-photo-principal { flex: 0 0 auto; min-height: 72px; font-size: 19px; }
+
+/* Mode ordinateur (dossier partagé) / mode téléphone (scan + mail) */
+body:not(.mode-pc) .pc-seul, body.mode-pc .tel-seul { display: none !important; }
+.choix-mode { border: 0; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.choix-mode label { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte); cursor: pointer; }
+#params-tel, #params-pc { margin-top: 6px; }

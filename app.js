@@ -39,7 +39,10 @@
     if (nom === "actes") afficherActes();
     if (nom === "recap") afficherRecap();
     majBoutonsEnvoi();
-    if (nom === "scan") { $("#nda").value = ""; $("#confirmation").hidden = true; $("#form-nda").classList.remove("a-verifier"); }
+    if (nom === "scan") {
+      $("#nda").value = ""; $("#confirmation").hidden = true; $("#form-nda").classList.remove("a-verifier");
+      if (document.body.classList.contains("mode-pc")) setTimeout(() => $("#nda").focus(), 0);
+    }
   }
   document.addEventListener("click", (e) => {
     const cible = e.target.closest("[data-aller]");
@@ -169,7 +172,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v31";
+  const VERSION = "v32";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -463,7 +466,7 @@
       chargement = fetch("ccam.txt?v=" + VERSION.slice(1)).then((r) => {
         if (!r.ok) throw new Error(r.status);
         return r.text();
-      }).then((t) => {
+      }).catch(catalogueParScript).then((t) => {
         catalogue = t.split("\n").filter(Boolean).map((l) => {
           const i = l.indexOf("\t");
           const code = l.slice(0, i), libelle = l.slice(i + 1);
@@ -473,6 +476,18 @@
       }).catch((e) => { chargement = null; throw e; });
     }
     return chargement;
+  }
+  // Appli ouverte depuis une copie locale (file://, dossier partagé) : le navigateur refuse fetch,
+  // on charge alors le même catalogue sous forme de script (ccam-data.js).
+  function catalogueParScript() {
+    if (window.CCAM_TEXTE) return Promise.resolve(window.CCAM_TEXTE);
+    return new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = "ccam-data.js";
+      s.onload = () => (window.CCAM_TEXTE ? ok(window.CCAM_TEXTE) : ko(new Error("catalogue vide")));
+      s.onerror = () => ko(new Error("catalogue introuvable"));
+      document.head.appendChild(s);
+    });
   }
   // Un code qui correspond exactement à un favori reprend ce favori (doublons détectés pareil).
   function acteCatalogue(x) {
@@ -608,6 +623,10 @@
     conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
     conf.hidden = false;
     aller("recap");
+    if (modePc()) ecrireDansDossier().then((r) => {
+      if (r.ok) conf.textContent += " et écrit" + (k > 1 ? "s" : "") + " dans le dossier partagé (" + r.fichier + ").";
+      else conf.textContent += " sur ce poste, mais pas encore dans le dossier partagé : " + r.message;
+    });
   });
 
   // ---------- Écran 3 : récapitulatif ----------
@@ -627,11 +646,15 @@
     if (enAttente.length) {
       const av = document.createElement("div");
       av.className = "alerte";
-      av.textContent = enAttente.length + (enAttente.length > 1 ? " saisies pas encore envoyées (tous patients confondus). " : " saisie pas encore envoyée. ");
+      const pc = modePc();
+      av.textContent = enAttente.length + (enAttente.length > 1
+        ? (pc ? " saisies pas encore écrites dans le dossier partagé (tous patients confondus). " : " saisies pas encore envoyées (tous patients confondus). ")
+        : (pc ? " saisie pas encore écrite dans le dossier partagé. " : " saisie pas encore envoyée. "));
+      if (pc && dernierEchec) av.textContent += dernierEchec + " ";
       const b = document.createElement("button");
       b.className = "btn btn-secondaire";
       b.style.marginTop = "8px"; b.style.width = "100%";
-      b.textContent = "Envoyer maintenant";
+      b.textContent = pc ? "Écrire dans le dossier maintenant" : "Envoyer maintenant";
       b.addEventListener("click", () => envoyer());
       av.appendChild(b);
       zone.appendChild(av);
@@ -687,6 +710,7 @@
             $("#confirmation").hidden = true;
             afficherRecap();
             majBoutonsEnvoi();
+            if (modePc()) ecrireDansDossier();
           });
           li.appendChild(ann);
         }
@@ -750,16 +774,52 @@
   // Envoi : « Envoyer » ouvre la messagerie avec destinataire, objet et saisies en texte CSV dans le
   // corps (un lien mail ne peut pas joindre de fichier). La page Synthèse sait lire ce texte collé.
   const UTILISATEURS = ["GG", "PE", "LNG", "DL", "MB", "JCD", "OB"];
-  const CLE_UTIL = "ccam-utilisateur", CLE_DEST = "ccam-destinataire";
+  const CLE_UTIL = "ccam-utilisateur", CLE_DEST = "ccam-destinataire", CLE_MODE = "ccam-mode", CLE_POSTE = "ccam-poste";
   const ADRESSE_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function utilisateur() { const u = localStorage.getItem(CLE_UTIL) || ""; return UTILISATEURS.includes(u) ? u : ""; }
   function destinataire() { const a = localStorage.getItem(CLE_DEST) || ""; return ADRESSE_OK.test(a) ? a : ""; }
+  // Mode de l'appareil : « tel » (scan + mail) ou « pc » (saisie au clavier + dossier partagé).
+  // Par défaut : ordinateur si le navigateur sait écrire dans un dossier et n'est pas un mobile.
+  function modeParDefaut() {
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    const souris = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+    return window.DossierPartage.disponible && !mobile && souris ? "pc" : "tel";
+  }
+  function modePc() { return (localStorage.getItem(CLE_MODE) || modeParDefaut()) === "pc"; }
+  // Nom du poste, inscrit dans le nom du fichier : un fichier par poste et par jour, donc deux
+  // ordinateurs n'écrivent jamais dans le même fichier.
+  const nettoyerPoste = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+  function poste() {
+    let p = nettoyerPoste(localStorage.getItem(CLE_POSTE));
+    if (!p) { p = "poste-" + Math.random().toString(36).slice(2, 6); localStorage.setItem(CLE_POSTE, p); }
+    return p;
+  }
+  let dossierNom = "", dernierEchec = "";
+  function appliquerMode() {
+    const pc = modePc();
+    document.body.classList.toggle("mode-pc", pc);
+    $("#nda").placeholder = pc ? "N° de dossier (9 chiffres)" : "NDA (9 chiffres)";
+    const r = $("#resume-dossier");
+    if (r) r.textContent = dossierNom ? "Poste « " + poste() + " » · enregistrement dans le dossier « " + dossierNom + " »" : "Aucun dossier partagé choisi (⚙ Paramètres).";
+    $("#util-accueil").value = utilisateur();
+  }
+  function majParamsMode() {
+    const m = (document.querySelector("input[name=mode]:checked") || {}).value || "tel";
+    $("#params-tel").hidden = m !== "tel";
+    $("#params-pc").hidden = m !== "pc";
+    $("#dossier-indispo").hidden = window.DossierPartage.disponible;
+    $("#choisir-dossier").disabled = !window.DossierPartage.disponible;
+    $("#nom-dossier").textContent = dossierNom || "Aucun dossier choisi";
+  }
   let retourParams = "scan";
   function ouvrirParams(premiere) {
     const visible = Object.keys(ecrans).find((k) => !ecrans[k].hidden && k !== "params");
     retourParams = visible || "scan";
     $("#utilisateur").value = utilisateur();
     $("#destinataire-saisie").value = destinataire();
+    document.querySelectorAll("input[name=mode]").forEach((x) => { x.checked = x.value === (modePc() ? "pc" : "tel"); });
+    $("#nom-poste").value = poste();
+    majParamsMode();
     $("#params-intro").hidden = !premiere;
     $("#params-erreur").hidden = true;
     aller("params");
@@ -767,7 +827,7 @@
   // Sans initiales ou sans adresse, rien n'est enregistré ni envoyé : les Paramètres s'ouvrent
   // (la sélection d'actes en cours est conservée, on y revient après).
   function exigerParams() {
-    if (utilisateur() && destinataire()) return true;
+    if (utilisateur() && (modePc() ? dossierNom : destinataire())) return true;
     ouvrirParams(true);
     return false;
   }
@@ -777,15 +837,39 @@
     UTILISATEURS.forEach((u) => { const o = document.createElement("option"); o.value = u; o.textContent = u; sel.appendChild(o); });
     $("#ouvrir-params").addEventListener("click", () => ouvrirParams(false));
     $("#fermer-params").addEventListener("click", () => aller(retourParams));
+    const acc = $("#util-accueil");
+    UTILISATEURS.forEach((u) => { const o = document.createElement("option"); o.value = u; o.textContent = u; acc.appendChild(o); });
+    acc.addEventListener("change", () => { localStorage.setItem(CLE_UTIL, acc.value); });
+    document.querySelectorAll("input[name=mode]").forEach((x) => x.addEventListener("change", majParamsMode));
+    $("#choisir-dossier").addEventListener("click", async () => {
+      try {
+        const h = await window.DossierPartage.choisir();
+        dossierNom = h.name;
+        $("#params-erreur").hidden = true;
+      } catch (e) {
+        if (e && e.name !== "AbortError") { $("#params-erreur").textContent = "Dossier non accessible : " + (e.message || e.name); $("#params-erreur").hidden = false; }
+      }
+      majParamsMode();
+    });
     $("#form-params").addEventListener("submit", (e) => {
       e.preventDefault();
+      const m = (document.querySelector("input[name=mode]:checked") || {}).value || "tel";
       const u = $("#utilisateur").value, a = $("#destinataire-saisie").value.trim();
-      const err = !UTILISATEURS.includes(u) ? "Choisissez vos initiales." : !ADRESSE_OK.test(a) ? "Adresse mail invalide." : "";
+      const p = nettoyerPoste($("#nom-poste").value);
+      const err = !UTILISATEURS.includes(u) ? "Choisissez vos initiales." :
+        m === "tel" && !ADRESSE_OK.test(a) ? "Adresse mail invalide." :
+        m === "pc" && !window.DossierPartage.disponible ? "Ce navigateur ne sait pas écrire dans un dossier : utilisez Edge ou Chrome." :
+        m === "pc" && !dossierNom ? "Choisissez le dossier partagé." :
+        m === "pc" && !p ? "Donnez un nom à ce poste." : "";
       if (err) { $("#params-erreur").textContent = err; $("#params-erreur").hidden = false; return; }
       localStorage.setItem(CLE_UTIL, u);
-      localStorage.setItem(CLE_DEST, a);
+      localStorage.setItem(CLE_MODE, m);
+      if (m === "tel") localStorage.setItem(CLE_DEST, a);
+      else localStorage.setItem(CLE_POSTE, p);
       majDestinataire();
+      appliquerMode();
       aller(retourParams);
+      if (m === "pc") ecrireDansDossier(); // saisies restées en attente
     });
   })();
   function majDestinataire() {
@@ -808,7 +892,44 @@
         [s.nda, s.date, s.nuit ? "oui" : "non", code, net(s.libelle), s.saisiLe, s.annuleLe || "", s.saisiPar || utilisateur(), net(libelleOfficiel(code))].join(";")));
     return ["nda;date;nuit_20h_8h;code_ccam;libelle;saisi_le;annule_le;saisi_par;libelle_ccam"].concat(lignes).join("\r\n");
   }
+  // ---------- Mode ordinateur : écriture dans le dossier partagé ----------
+  // Un fichier par poste et par jour d'écriture : actes_<poste>_<AAAA-MM-JJ>.csv. À chaque
+  // enregistrement, les saisies en attente rejoignent le fichier du jour, qui est réécrit en entier
+  // (même format que l'export CSV). Une annulation d'un acte d'un jour précédent part dans le
+  // fichier du jour avec sa date d'annulation : la Synthèse l'applique à la ligne d'origine.
+  let ecritureEnCours = null;
+  function ecrireDansDossier() {
+    if (!ecritureEnCours) ecritureEnCours = ecrireMaintenant().finally(() => { ecritureEnCours = null; });
+    return ecritureEnCours;
+  }
+  async function ecrireMaintenant() {
+    const echec = (message) => { dernierEchec = message; majBoutonsEnvoi(); if (!ecrans.recap.hidden) afficherRecap(); return { ok: false, message }; };
+    if (!nonPartagees().length) return { ok: true, fichier: "" };
+    const acces = await window.DossierPartage.autoriser(true);
+    if (acces === "aucun") return echec("aucun dossier partagé choisi (⚙ Paramètres).");
+    if (acces === "refuse") return echec("autorisation d'écrire dans le dossier refusée. Touchez « Écrire dans le dossier » et acceptez.");
+    await catalogueVite();
+    const fichier = "actes_" + poste() + "_" + aujourdHui() + ".csv";
+    const tout = lire();
+    const ids = new Set(tout.filter((x) => !x.partageLe).map((x) => x.id));
+    tout.forEach((x) => { if (ids.has(x.id)) x.fichier = fichier; });
+    try {
+      await window.DossierPartage.ecrireFichier(fichier, csvDe(tout.filter((x) => x.fichier === fichier)));
+    } catch (e) {
+      return echec("écriture impossible (" + (e.message || e.name) + "). Vérifiez l'accès au dossier réseau, puis réessayez.");
+    }
+    const quand = new Date().toISOString();
+    // Relecture : une saisie faite pendant l'écriture reste en attente pour la prochaine fois.
+    const apres = lire();
+    apres.forEach((x) => { if (ids.has(x.id)) { x.fichier = fichier; x.partageLe = quand; } });
+    ecrire(apres);
+    dernierEchec = "";
+    majBoutonsEnvoi();
+    if (!ecrans.recap.hidden) afficherRecap();
+    return { ok: true, fichier };
+  }
   async function envoyer() {
+    if (modePc()) { const r = await ecrireDansDossier(); if (!r.ok) alert("Saisies non écrites : " + r.message); return; }
     const n = nonPartagees();
     if (!n.length || !exigerUtilisateur()) return;
     // Catalogue pour les intitulés officiels (déjà chargé en général) : 2 s au plus, sinon sans.
@@ -836,7 +957,9 @@
     const n = nonPartagees().length;
     document.querySelectorAll(".btn-envoyer").forEach((b) => {
       b.disabled = n === 0;
-      b.textContent = n === 0 ? "Tout est envoyé" : "Envoyer (" + n + ")";
+      b.textContent = modePc()
+        ? (n === 0 ? "Tout est écrit dans le dossier" : "Écrire dans le dossier (" + n + ")")
+        : (n === 0 ? "Tout est envoyé" : "Envoyer (" + n + ")");
     });
   }
   document.querySelectorAll(".btn-envoyer").forEach((b) => b.addEventListener("click", envoyer));
@@ -854,6 +977,13 @@
 
   purger();
   majDestinataire();
+  appliquerMode();
   aller("scan");
-  if (!utilisateur() || !destinataire()) ouvrirParams(true); // première ouverture
+  window.DossierPartage.charger().then(() => {
+    dossierNom = window.DossierPartage.nom();
+    appliquerMode();
+    if (!ecrans.params.hidden) majParamsMode();
+    else if (!exigerParams()) return; // première ouverture : Paramètres
+    if (modePc()) $("#nda").focus();
+  });
 })();

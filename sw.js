@@ -1,8 +1,8 @@
 // Service worker : l'appli fonctionne hors connexion.
 // Réseau d'abord (pour toujours avoir la dernière version), copie locale en secours.
-const CACHE = "actes-ccam-v31";
+const CACHE = "actes-ccam-v32";
 const FICHIERS = [
-  "./", "./index.html", "./styles.css", "./app.js", "./actes.js", "./lecture.js", "./ocr.js",
+  "./", "./index.html", "./styles.css", "./app.js", "./actes.js", "./lecture.js", "./ocr.js", "./dossier.js",
   "./synthese.html", "./synthese.js", "./manifest.webmanifest",
   "./vendor/zxing-library.min.js", "./icons/icone-192.png", "./icons/icone-512.png"
 ];

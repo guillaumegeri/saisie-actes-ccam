@@ -8,7 +8,17 @@
   // Libellés officiels du catalogue CCAM (ccam.txt : code<TAB>libellé), pour chaque code exporté,
   // y compris ceux des favoris (qui gardent leur nom court dans la colonne libelle).
   let catalogue = null;
-  fetch("ccam.txt?v=30").then((r) => r.ok ? r.text() : "").then((t) => {
+  // Page ouverte depuis une copie locale (file://) : fetch est refusé, on charge ccam-data.js.
+  function catalogueParScript() {
+    return new Promise((ok) => {
+      const s = document.createElement("script");
+      s.src = "ccam-data.js";
+      s.onload = () => ok(window.CCAM_TEXTE || "");
+      s.onerror = () => ok("");
+      document.head.appendChild(s);
+    });
+  }
+  fetch("ccam.txt?v=32").then((r) => r.ok ? r.text() : "").catch(catalogueParScript).then((t) => {
     catalogue = new Map();
     t.split("\n").forEach((l) => { const i = l.indexOf("\t"); if (i > 0) catalogue.set(l.slice(0, i), l.slice(i + 1)); });
     rafraichir();
@@ -133,6 +143,26 @@
     for (const f of e.target.files) ajouter(enObjets(parseCsv(await lireFichier(f))));
     rafraichir();
   });
+  // Dossier partagé entier (saisies des ordinateurs, et CSV des téléphones qu'on y a déposés) :
+  // chaque fichier .csv est reconnu par sa première ligne. Saisies (colonne nda) ou planning
+  // (colonnes creneau et medecin) ; les autres fichiers sont ignorés.
+  $("#f-dossier").addEventListener("change", async (e) => {
+    let nbS = 0, nbP = 0, nbI = 0;
+    const plannings = [];
+    for (const f of e.target.files) {
+      if (!/\.csv$/i.test(f.name)) continue;
+      const lignes = parseCsv(await lireFichier(f));
+      if (!lignes.length) { nbI++; continue; }
+      const entete = lignes[0].map((h) => h.trim().toLowerCase());
+      if (entete.includes("nda")) { ajouter(enObjets(lignes)); nbS++; }
+      else if (entete.includes("creneau") && entete.includes("medecin")) { plannings.push(enObjets(lignes)); nbP++; }
+      else nbI++;
+    }
+    if (plannings.length) { planning = {}; plannings.forEach(chargerPlanning); }
+    $("#etat-dossier").textContent = nbS + " fichier(s) de saisies lu(s)" + (nbP ? ", " + nbP + " planning(s)" : "") + (nbI ? ", " + nbI + " fichier(s) ignoré(s)" : "") + ".";
+    e.target.value = "";
+    rafraichir();
+  });
   // Texte de mails collé : on garde les lignes de données (7 champs séparés par ;),
   // en ignorant les en-têtes, signatures et citations ("> ").
   const COLONNES = ["nda", "date", "nuit_20h_8h", "code_ccam", "libelle", "saisi_le", "annule_le", "saisi_par", "libelle_ccam"];
@@ -152,13 +182,16 @@
     planning = {};
     const f = e.target.files[0];
     if (f) {
-      enObjets(parseCsv(await lireFichier(f))).forEach((o) => {
-        const d = dateIso(o.date); const c = (o.creneau || "").toLowerCase();
-        if (d && (c === "jour" || c === "nuit") && o.medecin) planning[d + "|" + c] = o.medecin;
-      });
+      chargerPlanning(enObjets(parseCsv(await lireFichier(f))));
     }
     rafraichir();
   });
+  function chargerPlanning(objets) {
+    objets.forEach((o) => {
+      const d = dateIso(o.date); const c = (o.creneau || "").toLowerCase();
+      if (d && (c === "jour" || c === "nuit") && o.medecin) planning[d + "|" + c] = o.medecin;
+    });
+  }
 
   // ---------- Export ----------
   $("#btn-export").addEventListener("click", () => {
