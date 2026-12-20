@@ -28,7 +28,10 @@
     <p class="note">Tout se passe dans ce navigateur : les fichiers ne sont envoyés nulle part.</p>
 
     <section class="bloc">
-      <h2>1. Exports des téléphones</h2>
+      <h2>1. Saisies</h2>
+      <label class="note" for="f-dossier"><strong>Dossier partagé</strong> : choisissez le dossier où les ordinateurs enregistrent les saisies. Tous les fichiers CSV qu'il contient sont lus (saisies, et planning s'il y en a un).</label>
+      <div><input id="f-dossier" type="file" webkitdirectory multiple> <span id="etat-dossier" class="note"></span></div>
+      <h2 style="margin-top: 8px">Exports des téléphones</h2>
       <label class="note" for="f-saisies">Choisissez un ou plusieurs fichiers CSV exportés depuis l'appli (un par téléphone).</label>
       <input id="f-saisies" type="file" accept=".csv,text/csv" multiple>
       <label class="note" for="texte-mails">Ou collez ici le texte des mails reçus (plusieurs mails à la suite possible) :</label>
@@ -53,6 +56,6 @@
     </section>
     <p class="note"><a href="index.html">Retour à la saisie</a></p>
   </div>
-  <script src="synthese.js?v=31"></script>
+  <script src="synthese.js?v=32"></script>
 </body>
 </html>

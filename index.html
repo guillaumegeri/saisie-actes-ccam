@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=32">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -19,24 +19,28 @@
     </header>
     <main class="contenu">
       <p id="etat-photo" class="alerte" role="status" hidden></p>
-      <div class="viseur" hidden>
+      <p class="note pc-seul ligne-utilisateur">Saisi par
+        <select id="util-accueil" aria-label="Initiales de la personne qui saisit"></select>
+      </p>
+      <div class="viseur tel-seul" hidden>
         <video id="video" playsinline muted autoplay></video>
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Cadrez le numéro de dossier dans le bandeau</p>
       </div>
-      <p id="diag" class="note" style="font-size: 11px">v31</p>
-      <div class="ligne-champ">
+      <p id="diag" class="note tel-seul" style="font-size: 11px">v32</p>
+      <div class="ligne-champ tel-seul">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner le n° de dossier</button>
       </div>
       <form id="form-nda" class="ligne">
-        <label for="nda" class="etiquette">Ou saisir le numéro de dossier</label>
+        <label for="nda" class="etiquette"><span class="tel-seul">Ou saisir le numéro de dossier</span><span class="pc-seul">Numéro de dossier du patient</span></label>
         <div class="ligne-champ">
           <input id="nda" inputmode="numeric" autocomplete="off" placeholder="NDA (9 chiffres)" maxlength="9" required>
           <button class="btn btn-secondaire" type="submit">Valider</button>
         </div>
       </form>
       <button class="btn btn-secondaire btn-envoyer" type="button" disabled>Tout est envoyé</button>
-      <p class="note"><button id="envoyer-fichier" class="lien" type="button" style="margin-left:0">envoyer en pièce jointe</button></p>
+      <p id="resume-dossier" class="note pc-seul"></p>
+      <p class="note tel-seul"><button id="envoyer-fichier" class="lien" type="button" style="margin-left:0">envoyer en pièce jointe</button></p>
     </main>
   </section>
 
@@ -47,18 +51,35 @@
       <h1>Paramètres</h1>
     </header>
     <main class="contenu">
-      <p id="params-intro" class="note" hidden>Première utilisation : indiquez vos initiales et l'adresse mail à laquelle envoyer les saisies. Vous pourrez les changer ici à tout moment.</p>
+      <p id="params-intro" class="note" hidden>Première utilisation : indiquez vos initiales, puis l'adresse mail d'envoi (téléphone) ou le dossier partagé (ordinateur). Vous pourrez les changer ici à tout moment.</p>
       <form id="form-params" class="ligne">
         <label class="etiquette" for="utilisateur">Vos initiales</label>
         <select id="utilisateur" class="champ-param" required><option value="">— choisir —</option></select>
-        <label class="etiquette" for="destinataire-saisie">Adresse d'envoi des saisies (MSSanté conseillée)</label>
-        <input id="destinataire-saisie" class="champ-param" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="nom@hopital.fr" required>
+        <fieldset class="choix-mode">
+          <legend class="etiquette">Cet appareil</legend>
+          <label><input type="radio" name="mode" value="tel"> Téléphone : scan de l'étiquette, envoi par mail</label>
+          <label><input type="radio" name="mode" value="pc"> Ordinateur : saisie au clavier, enregistrement dans un dossier partagé</label>
+        </fieldset>
+        <div id="params-tel" class="ligne">
+          <label class="etiquette" for="destinataire-saisie">Adresse d'envoi des saisies (MSSanté conseillée)</label>
+          <input id="destinataire-saisie" class="champ-param" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="nom@hopital.fr">
+        </div>
+        <div id="params-pc" class="ligne" hidden>
+          <span class="etiquette">Dossier partagé où enregistrer les saisies</span>
+          <div class="ligne-champ">
+            <strong id="nom-dossier" style="flex: 1">Aucun dossier choisi</strong>
+            <button id="choisir-dossier" class="btn btn-secondaire" type="button">Choisir…</button>
+          </div>
+          <p id="dossier-indispo" class="alerte" hidden>Ce navigateur ne sait pas écrire dans un dossier. Utilisez Edge ou Chrome sur l'ordinateur.</p>
+          <label class="etiquette" for="nom-poste">Nom de ce poste (dans le nom des fichiers)</label>
+          <input id="nom-poste" class="champ-param" autocomplete="off" spellcheck="false" maxlength="30" placeholder="ex. rea-pc1">
+        </div>
         <p id="params-erreur" class="alerte" role="alert" hidden></p>
         <button class="btn btn-principal" type="submit">Enregistrer</button>
       </form>
       <h2 class="titre-params">Autres outils</h2>
       <p class="note"><button id="btn-export" class="lien" type="button" style="margin-left:0;padding-left:0">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse (sur ordinateur)</a></p>
-      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés sont effacés du téléphone 7 jours après l'envoi.</p>
+      <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés (ou écrits dans le dossier) sont effacés de l'appareil 7 jours après.</p>
     </main>
   </section>
 
@@ -114,12 +135,13 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=31"></script>
-  <script src="actes.js?v=31"></script>
-  <script src="ocr.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="lecture.js?v=32"></script>
+  <script src="actes.js?v=32"></script>
+  <script src="ocr.js?v=32"></script>
+  <script src="dossier.js?v=32"></script>
+  <script src="app.js?v=32"></script>
   <script>
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>
 </body>
 </html>
