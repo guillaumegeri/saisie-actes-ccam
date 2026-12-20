@@ -10,6 +10,8 @@ Une page de synthèse fusionne les envois de tous les téléphones.
 
 Adresse : https://guillaumegeri.github.io/saisie-actes-ccam/
 
+**Mode d'emploi pour les utilisateurs** : [`tutoriel.html`](tutoriel.html) (lien « Tutoriel » dans Paramètres) et sa version [`tutoriel.pdf`](tutoriel.pdf) à envoyer. Le PDF est généré depuis la page HTML (impression A4) : le régénérer après toute modification de la page.
+
 ---
 
 ## Sommaire

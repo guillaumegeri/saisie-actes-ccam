@@ -172,7 +172,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v32";
+  const VERSION = "v33";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");

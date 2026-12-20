@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B5F86">
+  <title>Tutoriel : saisie des actes CCAM</title>
+  <link rel="icon" href="icons/icone-192.png">
+  <style>
+    :root { --texte: #1A1D21; --discret: #4A525C; --filet: #E1E5EA; --accent: #0B5F86; --nuit: #2B2F6B; --fond-note: #EEF4F8; --alerte: #FFF4E5; --alerte-bord: #F0B46A; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texte); background: #F4F6F8; line-height: 1.5; font-size: 16px; }
+    .page { max-width: 760px; margin: 0 auto; background: #FFF; min-height: 100vh; }
+    .barre { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #FFF; border-bottom: 1px solid var(--filet); z-index: 1; }
+    .barre a { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .barre .pdf { margin-left: auto; font-size: 14px; }
+    main { padding: 8px 20px 40px; }
+    h1 { font-size: 26px; line-height: 1.2; margin: 18px 0 4px; }
+    .chapeau { color: var(--discret); margin: 0 0 16px; }
+    h2 { font-size: 20px; margin: 34px 0 10px; padding-top: 10px; border-top: 2px solid var(--accent); color: var(--accent); }
+    h3 { font-size: 17px; margin: 22px 0 6px; }
+    ol, ul { padding-left: 22px; margin: 6px 0 10px; }
+    li { margin: 4px 0; }
+    .btn { display: inline-block; padding: 0 7px; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-weight: 600; font-size: .92em; white-space: nowrap; }
+    .btn.plein { background: var(--accent); color: #FFF; }
+    .btn.nuit { border-color: #8C90C8; color: var(--nuit); }
+    .encadre { background: var(--fond-note); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+    .attention { background: var(--alerte); border: 1px solid var(--alerte-bord); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+    .sommaire { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .sommaire a { display: block; padding: 12px; border: 1px solid var(--filet); border-radius: 10px; color: var(--texte); text-decoration: none; }
+    .sommaire strong { display: block; color: var(--accent); }
+    .sommaire span { font-size: 14px; color: var(--discret); }
+    .etape { display: flex; gap: 18px; align-items: flex-start; margin: 10px 0; }
+    .etape .texte { flex: 1; min-width: 0; }
+    figure { margin: 0; flex: none; width: 200px; }
+    figure img { width: 100%; border: 1px solid var(--filet); border-radius: 12px; display: block; }
+    figure.large { width: 100%; max-width: 420px; margin: 10px 0; }
+    figcaption { font-size: 12px; color: var(--discret); text-align: center; margin-top: 4px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 8px 0; }
+    td, th { border-bottom: 1px solid var(--filet); padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { font-size: 13px; color: var(--discret); font-weight: 600; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--fond-note); padding: 0 4px; border-radius: 4px; }
+    .pied { margin-top: 30px; font-size: 13px; color: var(--discret); }
+    @media (max-width: 560px) {
+      .etape { flex-direction: column; }
+      figure { width: 70%; max-width: 260px; align-self: center; }
+      .sommaire { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 14mm 14mm 16mm; }
+      body { background: #FFF; font-size: 11.5pt; }
+      .page { max-width: none; }
+      .barre { display: none; }
+      main { padding: 0; }
+      h1 { margin-top: 0; }
+      h2 { break-after: avoid; margin-top: 22px; }
+      h3 { margin-top: 14px; }
+      h3 { break-after: avoid; }
+      .etape, .encadre, .attention, figure, tr { break-inside: avoid; }
+      figure { width: 36mm; }
+      figure.large { width: 70mm; }
+      a { color: inherit; text-decoration: none; }
+      .ecran-seul { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="barre">
+    <a href="./" class="ecran-seul">‹ Retour à l'appli</a>
+    <a href="tutoriel.pdf" class="pdf" download>Version PDF</a>
+  </div>
+  <main>
+    <h1>Saisir les actes CCAM : mode d'emploi</h1>
+    <p class="chapeau">L'appli sert à noter les actes CCAM supplémentaires (échographies, compliance, gaz du sang…) réalisés chez un patient, avec la date et le créneau jour ou nuit. Elle s'utilise sur <strong>téléphone</strong> ou sur un <strong>ordinateur du service</strong>.</p>
+
+    <div class="encadre"><strong>Adresse de l'appli :</strong> <a href="https://guillaumegeri.github.io/saisie-actes-ccam/">guillaumegeri.github.io/saisie-actes-ccam</a></div>
+
+    <div class="sommaire">
+      <a href="#telephone"><strong>1. Sur téléphone</strong><span>Installer, scanner le n° de dossier, cocher les actes, envoyer par mail</span></a>
+      <a href="#ordinateur"><strong>2. Sur ordinateur</strong><span>Taper le n° de dossier, cocher les actes, enregistrement dans le dossier partagé</span></a>
+      <a href="#regles"><strong>3. Règles de saisie</strong><span>Date, nuit, doublons, annulation</span></a>
+      <a href="#problemes"><strong>4. En cas de problème</strong><span>Numéro mal lu, caméra, envoi</span></a>
+    </div>
+
+    <div class="attention"><strong>Confidentialité :</strong> on ne saisit <strong>jamais de nom</strong>. Seul le numéro de dossier (NDA, 9 chiffres) est enregistré. Aucune photo n'est conservée.</div>
+
+    <!-- ============ TÉLÉPHONE ============ -->
+    <h2 id="telephone" class="suite">1. Sur téléphone</h2>
+
+    <h3>Installer l'appli (une seule fois)</h3>
+    <ol>
+      <li>Ouvrir l'adresse de l'appli dans le navigateur du téléphone.</li>
+      <li>L'ajouter à l'écran d'accueil :
+        <ul>
+          <li><strong>Samsung Internet</strong> : menu <span class="btn">≡</span> › <em>Ajouter page à</em> › <em>Écran d'accueil</em></li>
+          <li><strong>Chrome</strong> : menu <span class="btn">⋮</span> › <em>Installer l'application</em></li>
+          <li><strong>iPhone (Safari)</strong> : bouton <em>Partager</em> › <em>Sur l'écran d'accueil</em></li>
+        </ul>
+      </li>
+      <li>L'appli « Actes CCAM » a maintenant son icône. Elle marche aussi sans réseau (seul l'envoi en a besoin).</li>
+    </ol>
+
+    <h3>Première ouverture : les Paramètres</h3>
+    <div class="etape">
+      <div class="texte">
+        <ol>
+          <li>Choisir <strong>vos initiales</strong> dans la liste.</li>
+          <li>Cocher <strong>Téléphone</strong>.</li>
+          <li>Saisir l'<strong>adresse d'envoi</strong> des saisies, celle que vous a donnée le responsable du projet.</li>
+          <li>Toucher <span class="btn plein">Enregistrer</span>.</li>
+        </ol>
+        <p>Vous pourrez tout changer plus tard avec <span class="btn">⚙ Paramètres</span> en haut de l'écran d'accueil. Ce tutoriel y est aussi.</p>
+      </div>
+      <figure><img src="tutoriel/params.jpg" alt="Écran Paramètres sur téléphone"><figcaption>Paramètres</figcaption></figure>
+    </div>
+
+    <h3>Étape 1 : identifier le patient</h3>
+    <div class="etape">
+      <div class="texte">
+        <ol>
+          <li>Toucher <span class="btn plein">Scanner le n° de dossier</span>. Autoriser la caméra la première fois.</li>
+          <li>Approcher le téléphone de l'étiquette patient et cadrer <strong>en gros plan la ligne « N° dossier »</strong> dans le bandeau. Le code-barres ne sert pas : c'est le numéro imprimé qui est lu.</li>
+          <li>Le numéro à 9 chiffres s'affiche dans le champ. <strong>Vérifiez-le</strong> (corrigez si besoin), puis touchez <span class="btn">Valider</span>.</li>
+        </ol>
+        <p>Si l'étiquette est illisible : tapez le numéro dans <em>« Ou saisir le numéro de dossier »</em> puis <span class="btn">Valider</span>.</p>
+      </div>
+      <figure><img src="tutoriel/accueil.jpg" alt="Écran d'accueil sur téléphone"><figcaption>Accueil</figcaption></figure>
+    </div>
+
+    <h3>Étape 2 : cocher les actes</h3>
+    <div class="etape">
+      <div class="texte">
+        <ol>
+          <li><strong>Date</strong> : aujourd'hui par défaut, modifiable.</li>
+          <li><span class="btn nuit">☾ 20h – 8h</span> : à activer si l'acte a été fait la nuit.</li>
+          <li><strong>Toucher tous les actes réalisés</strong> : ils passent en bleu. Plusieurs à la fois, c'est possible.</li>
+          <li>Acte absent de la liste : le chercher dans <em>« Autre acte : catalogue CCAM »</em> en bas, par code ou par mots (ex. <code>drainage pleural</code>).</li>
+          <li>Toucher <span class="btn plein">Enregistrer n actes</span>.</li>
+        </ol>
+        <p>Plusieurs dates d'un coup : cochez les actes d'un jour, changez la date, cochez les autres, puis enregistrez une seule fois.</p>
+      </div>
+      <figure><img src="tutoriel/actes.jpg" alt="Écran de choix des actes"><figcaption>Choix des actes</figcaption></figure>
+    </div>
+
+    <h3>Étape 3 : vérifier, puis patient suivant</h3>
+    <div class="etape">
+      <div class="texte">
+        <p>Le récapitulatif montre tous les actes du séjour, jour par jour.</p>
+        <ul>
+          <li><strong>Annuler</strong> retire un acte saisi par erreur.</li>
+          <li><span class="btn plein">Patient suivant</span> revient au scan.</li>
+        </ul>
+        <p>À ce stade, les actes sont gardés <strong>dans le téléphone</strong> : ils ne sont pas encore envoyés.</p>
+      </div>
+      <figure><img src="tutoriel/recap.jpg" alt="Récapitulatif du séjour"><figcaption>Récapitulatif</figcaption></figure>
+    </div>
+
+    <h3>Étape 4 : envoyer (par exemple en fin de garde)</h3>
+    <ol>
+      <li>Toucher <span class="btn">Envoyer (n)</span> : le chiffre indique combien de saisies attendent, tous patients confondus.</li>
+      <li>La messagerie s'ouvre avec le mail déjà rempli. Il suffit d'appuyer sur <strong>Envoyer</strong> dans la messagerie.</li>
+      <li>Le bouton affiche ensuite <span class="btn">Tout est envoyé</span>.</li>
+    </ol>
+    <div class="encadre">Les saisies envoyées restent 7 jours dans le téléphone, puis s'effacent toutes seules. <strong>Avant de changer de téléphone, envoyez tout</strong> : les saisies ne passent pas d'un appareil à l'autre.</div>
+
+    <!-- ============ ORDINATEUR ============ -->
+    <h2 id="ordinateur">2. Sur ordinateur du service</h2>
+    <p>Sur un PC, pas de scan ni de mail : on tape le numéro de dossier au clavier, et l'appli écrit les saisies directement dans un <strong>dossier partagé</strong> du réseau.</p>
+    <div class="attention">Utiliser <strong>Edge</strong> ou <strong>Chrome</strong>. Firefox ne sait pas écrire dans un dossier.</div>
+
+    <h3>Première ouverture (une fois par poste)</h3>
+    <ol>
+      <li>Ouvrir l'adresse de l'appli dans Edge ou Chrome et l'ajouter aux favoris. (Si le réseau de l'hôpital bloque cette adresse, ouvrir la copie de l'appli posée sur le partage réseau, voir avec le responsable du projet.)</li>
+      <li>Les <strong>Paramètres</strong> s'ouvrent :
+        <ul>
+          <li>vos <strong>initiales</strong> ;</li>
+          <li><strong>Cet appareil : Ordinateur</strong> ;</li>
+          <li><span class="btn">Choisir…</span> le dossier partagé indiqué par le responsable du projet, puis accepter quand le navigateur demande l'autorisation de modifier les fichiers ;</li>
+          <li>un <strong>nom de poste</strong> court, par exemple <code>rea-pc1</code> ;</li>
+          <li><span class="btn plein">Enregistrer</span>.</li>
+        </ul>
+      </li>
+    </ol>
+    <figure class="large"><img src="tutoriel/pc.jpg" alt="Paramètres sur ordinateur"><figcaption>Paramètres en mode Ordinateur</figcaption></figure>
+
+    <h3>Saisir</h3>
+    <ol>
+      <li>À l'accueil, choisir dans <strong>« Saisi par »</strong> les initiales de la personne qui saisit (le poste est partagé).</li>
+      <li>Taper le <strong>numéro de dossier</strong> (9 chiffres), puis <kbd>Entrée</kbd>.</li>
+      <li>Date, <span class="btn nuit">☾ 20h – 8h</span>, actes : comme sur téléphone, puis <span class="btn plein">Enregistrer</span>.</li>
+    </ol>
+    <p>C'est tout : chaque enregistrement est écrit tout de suite dans le dossier partagé. Rien à envoyer.</p>
+    <div class="encadre">Si le réseau est coupé, les saisies restent sur le poste. Le bouton <span class="btn">Écrire dans le dossier (n)</span> permet de réessayer. Après un redémarrage du navigateur, il redemande parfois l'autorisation d'écrire : accepter.</div>
+
+    <!-- ============ RÈGLES ============ -->
+    <h2 id="regles">3. Règles de saisie</h2>
+    <table>
+      <tr><th style="width:38%">Situation</th><th>Que faire</th></tr>
+      <tr><td>Acte entre 20h et 8h</td><td>Activer <span class="btn nuit">☾ 20h – 8h</span>. L'heure exacte n'est pas demandée.</td></tr>
+      <tr><td>Acte fait à 2h du matin</td><td>Date <strong>du jour où il est fait</strong> (le lendemain de la soirée), avec « nuit » activé.</td></tr>
+      <tr><td>Même acte de jour et de nuit le même jour</td><td>Autorisé : ce n'est pas un doublon. Cocher les actes de jour, activer la nuit, cocher ceux de nuit, enregistrer.</td></tr>
+      <tr><td>« déjà saisi » sur un acte</td><td>Il a déjà été enregistré pour ce patient, à cette date et dans ce créneau. Ne le recochez que s'il a vraiment été refait.</td></tr>
+      <tr><td>Message « doublon »</td><td>Même patient, même acte, même date, même créneau. L'appli demande confirmation avant d'enregistrer.</td></tr>
+      <tr><td>Erreur de saisie</td><td><strong>Historique</strong> du patient › <strong>Annuler</strong> sur la ligne. Même déjà envoyée, l'annulation est transmise au prochain envoi.</td></tr>
+      <tr><td>Unité (réa, USIP, chirurgie)</td><td>Rien à indiquer : le numéro de dossier suffit.</td></tr>
+      <tr><td>Médecin qui a fait l'acte</td><td>Rien à indiquer : il est retrouvé ensuite à partir du planning.</td></tr>
+    </table>
+
+    <!-- ============ PROBLÈMES ============ -->
+    <h2 id="problemes" class="suite">4. En cas de problème</h2>
+    <table>
+      <tr><th style="width:38%">Problème</th><th>Solution</th></tr>
+      <tr><td>Le numéro n'est pas lu</td><td>Gros plan sur la seule ligne « N° dossier », bien éclairée, téléphone immobile. Sinon, saisir le numéro au clavier.</td></tr>
+      <tr><td>Image floue</td><td>Reculer un peu, toucher l'image pour faire la mise au point.</td></tr>
+      <tr><td>Le numéro est refusé</td><td>Il faut exactement <strong>9 chiffres</strong> (le numéro de dossier, pas l'IPP à 6 chiffres).</td></tr>
+      <tr><td>« Caméra inaccessible »</td><td>Autoriser la caméra pour ce site dans les réglages du navigateur.</td></tr>
+      <tr><td>L'appli demande les Paramètres au moment d'enregistrer</td><td>Initiales, adresse d'envoi ou dossier partagé manquants : les compléter. Les actes cochés ne sont pas perdus.</td></tr>
+      <tr><td>Ancienne version affichée</td><td>Fermer et rouvrir l'appli avec du réseau.</td></tr>
+      <tr><td>Sur PC : « écriture impossible »</td><td>Vérifier l'accès au dossier réseau, puis <span class="btn">Écrire dans le dossier (n)</span>.</td></tr>
+    </table>
+    <p>Une autre question : contactez le responsable du projet dans le service.</p>
+
+    <p class="pied">Tutoriel de l'appli « Saisie des actes CCAM », version 33 (décembre 2026).</p>
+  </main>
+</div>
+</body>
+</html>

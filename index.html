@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-192.png">
   <link rel="apple-touch-icon" href="icons/icone-192.png">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
   <!-- Écran 1 : scanner l'étiquette -->
@@ -27,7 +27,7 @@
         <div class="cadre" aria-hidden="true"></div>
         <p id="scan-info" class="viseur-texte">Cadrez le numéro de dossier dans le bandeau</p>
       </div>
-      <p id="diag" class="note tel-seul" style="font-size: 11px">v32</p>
+      <p id="diag" class="note tel-seul" style="font-size: 11px">v33</p>
       <div class="ligne-champ tel-seul">
         <button id="btn-scan" class="btn btn-principal" style="flex: 1">Scanner le n° de dossier</button>
       </div>
@@ -51,7 +51,7 @@
       <h1>Paramètres</h1>
     </header>
     <main class="contenu">
-      <p id="params-intro" class="note" hidden>Première utilisation : indiquez vos initiales, puis l'adresse mail d'envoi (téléphone) ou le dossier partagé (ordinateur). Vous pourrez les changer ici à tout moment.</p>
+      <p id="params-intro" class="note" hidden>Première utilisation : indiquez vos initiales, puis l'adresse mail d'envoi (téléphone) ou le dossier partagé (ordinateur). Vous pourrez les changer ici à tout moment. Le mode d'emploi est en bas de cette page.</p>
       <form id="form-params" class="ligne">
         <label class="etiquette" for="utilisateur">Vos initiales</label>
         <select id="utilisateur" class="champ-param" required><option value="">— choisir —</option></select>
@@ -77,6 +77,8 @@
         <p id="params-erreur" class="alerte" role="alert" hidden></p>
         <button class="btn btn-principal" type="submit">Enregistrer</button>
       </form>
+      <h2 class="titre-params">Aide</h2>
+      <p class="note"><a href="tutoriel.html">Tutoriel : mode d'emploi de l'appli</a> · <a href="tutoriel.pdf" download>version PDF à partager</a></p>
       <h2 class="titre-params">Autres outils</h2>
       <p class="note"><button id="btn-export" class="lien" type="button" style="margin-left:0;padding-left:0">Exporter toutes les saisies (CSV)</button> · <a href="synthese.html">Synthèse (sur ordinateur)</a></p>
       <p class="note">Aucun nom n'est enregistré : seul le numéro de dossier est conservé. Les actes envoyés (ou écrits dans le dossier) sont effacés de l'appareil 7 jours après.</p>
@@ -135,11 +137,11 @@
   </section>
 
   <script src="vendor/zxing-library.min.js"></script>
-  <script src="lecture.js?v=32"></script>
-  <script src="actes.js?v=32"></script>
-  <script src="ocr.js?v=32"></script>
-  <script src="dossier.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="lecture.js?v=33"></script>
+  <script src="actes.js?v=33"></script>
+  <script src="ocr.js?v=33"></script>
+  <script src="dossier.js?v=33"></script>
+  <script src="app.js?v=33"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   </script>
