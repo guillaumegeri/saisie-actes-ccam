@@ -17,7 +17,7 @@ module.exports = defineConfig({
   webServer: {
     command: "python3 -m http.server " + PORT,
     url: "http://localhost:" + PORT + "/index.html",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false, // jamais le serveur d'une autre copie de l'appli
     stdout: "ignore",
     stderr: "ignore"
   }
