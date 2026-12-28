@@ -1,15 +1,20 @@
 // Mode ordinateur : écriture des saisies dans un dossier partagé.
 // Le vrai sélecteur de dossier ne peut pas être piloté : on lui substitue un dossier privé du navigateur.
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const { test: base, expect, chromium } = require("@playwright/test");
 const o = require("./outils");
 
 // Profil de navigateur normal, comme sur un poste du service. En navigation privée (le défaut de
 // Playwright), Chromium s'arrête sur GitHub quand l'appli relit le dossier mémorisé.
 const test = base.extend({
-  page: async ({ baseURL, locale, timezoneId }, use, info) => {
-    const contexte = await chromium.launchPersistentContext(info.outputPath("profil"), { baseURL, locale, timezoneId });
+  page: async ({ baseURL, locale, timezoneId }, use) => {
+    const profil = fs.mkdtempSync(path.join(os.tmpdir(), "ccam-profil-")); // chemin sans accent
+    const contexte = await chromium.launchPersistentContext(profil, { baseURL, locale, timezoneId });
     await use(contexte.pages()[0]);
     await contexte.close();
+    fs.rmSync(profil, { recursive: true, force: true });
   }
 });
 
