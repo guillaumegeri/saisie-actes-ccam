@@ -1,0 +1,11 @@
+{
+  "name": "saisie-actes-ccam",
+  "private": true,
+  "description": "Outils de test seulement : l'appli elle-même n'a aucune dépendance à installer.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
