@@ -27,7 +27,8 @@ async function ouvrirOrdinateur(page) {
       (await navigator.storage.getDirectory()).getDirectoryHandle("Actes CCAM", { create: true });
     // Réseau de l'hôpital coupé : l'écriture échoue tant que window.reseauCoupe est vrai.
     const creer = FileSystemFileHandle.prototype.createWritable;
-    FileSystemFileHandle.prototype.createWritable = function (...a) {
+    FileSystemFileHandle.prototype.createWritable = async function (...a) {
+      while (window.reseauLent) await new Promise((ok) => setTimeout(ok, 20));
       return window.reseauCoupe ? Promise.reject(new Error("réseau coupé")) : creer.apply(this, a);
     };
   });
@@ -101,4 +102,24 @@ test("une annulation est écrite dans le dossier", async ({ page }) => {
   const lignes = o.lignesCsv(await contenu(page, FICHIER));
   expect(lignes).toHaveLength(2);
   expect(lignes[1].split(";")[6]).toMatch(/^"2026-12-15T/); // colonne annule_le
+});
+
+test("réseau lent : un second patient enregistré pendant l'écriture est écrit aussi", async ({ page }) => {
+  await ouvrirOrdinateur(page);
+  await page.evaluate(() => { window.reseauLent = true; });
+  await o.ouvrirDossier(page);
+  await o.puce(page, o.ETT).click();
+  await o.enregistrer(page);
+  // Première écriture bloquée : on passe au patient suivant sans attendre.
+  await page.locator("#ecran-recap [data-aller=scan]").click();
+  await o.ouvrirDossier(page, "260022222");
+  await o.puce(page, o.GDS).click();
+  await o.enregistrer(page);
+  await expect(page.locator("#confirmation")).toHaveText("1 acte enregistré"); // rien d'annoncé avant l'écriture
+  await page.evaluate(() => { window.reseauLent = false; });
+  await expect(page.locator("#confirmation")).toHaveText("1 acte enregistré et écrit dans le dossier partagé (" + FICHIER + ").");
+  await expect(page.locator("#ecran-recap .btn-envoyer")).toHaveText("Tout est écrit dans le dossier");
+  const lignes = o.lignesCsv(await contenu(page, FICHIER));
+  expect(lignes).toHaveLength(3);
+  expect(lignes[2]).toContain('"260022222"');
 });

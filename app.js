@@ -172,7 +172,7 @@
   let basculerPrincipal = false; // passer une fois sur l'objectif principal une fois les caméras connues
   let indexCamera = -1;  // -1 = laisser le navigateur choisir la caméra arrière
   let detecteurNatif = null;
-  const VERSION = "v32";
+  const VERSION = "v33";
   const diag = { images: 0, natif: "?", erreur: "", debut: 0, codes: [], ocr: "" };
   function afficherDiag() {
     const v = $("#video");
@@ -599,6 +599,7 @@
   }
   $("#date").addEventListener("change", afficherActes);
   $("#btn-nuit").addEventListener("click", () => { etat.nuit = !etat.nuit; afficherActes(); });
+  let numeroEnregistrement = 0;
   $("#btn-enregistrer").addEventListener("click", () => {
     if (etat.selection.size === 0 || !exigerUtilisateur()) return;
     if (etat.doublons && etat.doublons.length &&
@@ -623,7 +624,9 @@
     conf.textContent = k + (k > 1 ? " actes enregistrés" : " acte enregistré");
     conf.hidden = false;
     aller("recap");
+    const numero = ++numeroEnregistrement;
     if (modePc()) ecrireDansDossier().then((r) => {
+      if (numero !== numeroEnregistrement) return; // un autre enregistrement a remplacé ce message
       if (r.ok) conf.textContent += " et écrit" + (k > 1 ? "s" : "") + " dans le dossier partagé (" + r.fichier + ").";
       else conf.textContent += " sur ce poste, mais pas encore dans le dossier partagé : " + r.message;
     });
@@ -897,19 +900,27 @@
   // enregistrement, les saisies en attente rejoignent le fichier du jour, qui est réécrit en entier
   // (même format que l'export CSV). Une annulation d'un acte d'un jour précédent part dans le
   // fichier du jour avec sa date d'annulation : la Synthèse l'applique à la ligne d'origine.
-  let ecritureEnCours = null;
+  // Une demande faite pendant une écriture (réseau lent) attend la fin de celle-ci puis réécrit :
+  // sa réponse porte donc bien sur les saisies qui viennent d'être enregistrées.
+  let ecritureEnCours = null, ecritureSuivante = null;
   function ecrireDansDossier() {
-    if (!ecritureEnCours) ecritureEnCours = ecrireMaintenant().finally(() => { ecritureEnCours = null; });
-    return ecritureEnCours;
+    if (!ecritureEnCours) {
+      ecritureEnCours = ecrireMaintenant().finally(() => { ecritureEnCours = null; });
+      return ecritureEnCours;
+    }
+    if (!ecritureSuivante) {
+      ecritureSuivante = ecritureEnCours.catch(() => {}).then(() => { ecritureSuivante = null; return ecrireDansDossier(); });
+    }
+    return ecritureSuivante;
   }
   async function ecrireMaintenant() {
     const echec = (message) => { dernierEchec = message; majBoutonsEnvoi(); if (!ecrans.recap.hidden) afficherRecap(); return { ok: false, message }; };
-    if (!nonPartagees().length) return { ok: true, fichier: "" };
+    const fichier = "actes_" + poste() + "_" + aujourdHui() + ".csv";
+    if (!nonPartagees().length) return { ok: true, fichier };
     const acces = await window.DossierPartage.autoriser(true);
     if (acces === "aucun") return echec("aucun dossier partagé choisi (⚙ Paramètres).");
     if (acces === "refuse") return echec("autorisation d'écrire dans le dossier refusée. Touchez « Écrire dans le dossier » et acceptez.");
     await catalogueVite();
-    const fichier = "actes_" + poste() + "_" + aujourdHui() + ".csv";
     const tout = lire();
     const ids = new Set(tout.filter((x) => !x.partageLe).map((x) => x.id));
     tout.forEach((x) => { if (ids.has(x.id)) x.fichier = fichier; });

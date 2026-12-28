@@ -1,6 +1,6 @@
 // Service worker : l'appli fonctionne hors connexion.
 // Réseau d'abord (pour toujours avoir la dernière version), copie locale en secours.
-const CACHE = "actes-ccam-v32";
+const CACHE = "actes-ccam-v33";
 const FICHIERS = [
   "./", "./index.html", "./styles.css", "./app.js", "./actes.js", "./lecture.js", "./ocr.js", "./dossier.js",
   "./synthese.html", "./synthese.js", "./manifest.webmanifest",
