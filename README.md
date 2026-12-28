@@ -334,7 +334,7 @@ Testé sur Samsung Internet ; Chrome fonctionne aussi.
 
 ## 10. Pour les développeurs
 
-Fichiers statiques, sans compilation ni dépendance à installer.
+Fichiers statiques, sans compilation ni dépendance à installer (Node.js ne sert qu'aux tests).
 
 | Fichier | Rôle |
 | --- | --- |
@@ -357,3 +357,24 @@ Fichiers statiques, sans compilation ni dépendance à installer.
 - Mode de l'appareil : `localStorage` `ccam-mode` (`tel` ou `pc` ; par défaut `pc` sur un
   ordinateur Edge/Chrome), nom du poste `ccam-poste`, dossier choisi dans IndexedDB `ccam-dossier`.
 - Données du téléphone : `localStorage`, clé `ccam-saisies-v1`.
+
+### Tests automatiques
+
+GitHub lance les tests à chaque pull request et à chaque modification de `main` (onglet **Actions** ;
+coche verte = tout va bien, croix rouge = quelque chose est cassé). Ils ouvrent l'appli dans un vrai
+navigateur, avec des données fictives. Un échec n'empêche pas la publication d'une modification faite
+directement sur `main` : regarder la coche après coup.
+
+| Fichier | Ce qui est vérifié |
+| --- | --- |
+| `tests/fichiers.spec.js` | `actes.js` (identifiants, codes présents dans la CCAM), catalogue, numéros de version, fichiers manquants |
+| `tests/saisie.spec.js` | Numéro de dossier, dates, nuit, doublons, annulation, recherche dans le catalogue |
+| `tests/envoi.spec.js` | Mail, export CSV, effacement après 7 jours |
+| `tests/ordinateur.spec.js` | Écriture dans le dossier partagé, réseau coupé |
+| `tests/scan.spec.js` | Lecture du numéro imprimé et des codes-barres, avec une caméra simulée |
+| `tests/synthese.spec.js` | Fusion, annulations, doublons, planning, export |
+| `tests/hors-ligne.spec.js` | Fonctionnement sans réseau et depuis une copie locale |
+
+Sur un ordinateur (Node.js 22 et Python 3) : `npm ci`, `npx playwright install chromium`, puis `npm test`.
+Non couvert : la vraie caméra (mise au point, éclairage), Samsung Internet lui-même et le vrai
+sélecteur de dossier du navigateur ; à essayer à la main.
