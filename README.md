@@ -234,8 +234,8 @@ Fichiers **CSV**, séparateur `;`, encodage UTF-8 (s'ouvrent directement dans Ex
 | `libelle_ccam` | Intitulé officiel CCAM du code (raccourci à 100 caractères) ; le nom court du favori reste dans `libelle` |
 
 ```
-"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG";"Mesure de la compliance [de l'élasticité] pulmonaire"
-"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulmonaire";"2026-12-15T21:14:02Z";"";"GG";"Supplément pour réalisation de gaz du sang…"
+"260012345";"2026-12-15";"oui";"GFQP001";"Compliance pulm";"2026-12-15T21:14:02Z";"";"GG";"Mesure de la compliance [de l'élasticité] pulmonaire"
+"260012345";"2026-12-15";"oui";"YYYY058";"Compliance pulm";"2026-12-15T21:14:02Z";"";"GG";"Supplément pour réalisation de gaz du sang…"
 ```
 
 ### Synthèse
@@ -251,7 +251,7 @@ Sans les actes annulés, triée par NDA, date, puis jour avant nuit.
 | `saisi_par` | Initiales de l'utilisateur qui a saisi l'acte |
 
 ```
-"260012345";"2026-12-15";"non";"DZQM005";"Échocardiographie transthoracique (ETT)";"Échographie-doppler transthoracique du coeur…";"Dr A";"";"GG"
+"260012345";"2026-12-15";"non";"DZQM005";"ETT";"Échographie-doppler transthoracique du coeur…";"Dr A";"";"GG"
 ```
 
 ---
@@ -265,8 +265,8 @@ Elle se modifie directement sur GitHub (icône crayon), sans rien installer :
 {
   famille: "Actes fréquents",
   actes: [
-    { id: "ett", libelle: "Échocardiographie transthoracique (ETT)", codes: ["DZQM005"] },
-    { id: "compliance", libelle: "Compliance pulmonaire", codes: ["GFQP001", "YYYY058"] }
+    { id: "ett", libelle: "ETT", codes: ["DZQM005"] },
+    { id: "compliance", libelle: "Compliance pulm", codes: ["GFQP001", "YYYY058"] }
   ]
 }
 ```

@@ -5,9 +5,9 @@ const { expect, devices } = require("@playwright/test");
 const TELEPHONE = devices["Galaxy S24"];
 const NDA = "260012345";
 const ADRESSE = "test@exemple.fr";
-const ETT = "Échocardiographie transthoracique (ETT)";
+const ETT = "ETT";
 const GDS = "Gaz du sang";
-const COMPLIANCE = "Compliance pulmonaire";
+const COMPLIANCE = "Compliance pulm";
 
 // Remplit les réglages du navigateur avant l'ouverture (une seule fois : un rechargement garde
 // ce que l'appli a écrit ensuite).
