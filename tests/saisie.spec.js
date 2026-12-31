@@ -145,7 +145,7 @@ test("recherche dans le catalogue : par mots sans accents, et par code", async (
   await resultats.click();
   // Le code d'un favori reprend ce favori : les doublons sont repérés de la même façon.
   await recherche.fill("DZQM005");
-  await expect(resultats).toHaveText(/DZQM005.*\(ETT\)/);
+  await expect(resultats).toHaveText(/DZQM005.*ETT/);
   await resultats.click();
   await o.enregistrer(page);
   expect((await o.saisies(page)).map((x) => [x.acteId, x.codes])).toEqual([

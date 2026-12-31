@@ -7,12 +7,13 @@ window.FAVORIS = [
   {
     famille: "Actes fréquents",
     actes: [
-      { id: "ett", libelle: "Échocardiographie transthoracique (ETT)", codes: ["DZQM005"] },
-      { id: "echo-thorax", libelle: "Échographie thoracique", codes: ["GFQM001"] },
-      { id: "compliance", libelle: "Compliance pulmonaire", codes: ["GFQP001", "YYYY058"] },
+      { id: "ett", libelle: "ETT", codes: ["DZQM005"] },
+      { id: "eto", libelle: "ETO", codes: ["DZQJ006"] },
+      { id: "echo-thorax", libelle: "Echo thorax", codes: ["GFQM001"] },
+      { id: "compliance", libelle: "Compliance pulm", codes: ["GFQP001", "YYYY058"] },
       { id: "gds", libelle: "Gaz du sang", codes: ["GLHF001"] },
-      { id: "echo-vesicale", libelle: "Échographie vésicale (bladder)", codes: ["JDQM001"] },
-      { id: "pl", libelle: "Ponction lombaire (PL)", codes: ["AFHB002"] },
+      { id: "echo-vesicale", libelle: "Bladder", codes: ["JDQM001"] },
+      { id: "pl", libelle: "PL", codes: ["AFHB002"] },
       { id: "echo-guidage", libelle: "Échoguidage", codes: ["YYYY028"] },
       { id: "kt-dialyse", libelle: "KT de dialyse", codes: ["EPLF003"] },
       { id: "dialyse-ira", libelle: "Dialyse / IRA", codes: ["JVJF005"] },
